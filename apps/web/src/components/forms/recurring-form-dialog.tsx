@@ -16,6 +16,7 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useZodForm } from '@/lib/forms'
+import { formatCurrency, unformatNumberInput } from '@/lib/utils'
 import type { AccountOptionRow as Account } from '@/lib/api/accounts'
 import type { CategoryRow as Category } from '@/lib/api/categories'
 import type { Frequency, RecurringRow } from '@/lib/api/recurring'
@@ -29,6 +30,8 @@ interface RecurringFormValues {
   description: string | null
   frequency: Frequency
   nextDate: string
+  totalInstallments: number | null
+  paidInstallments: number
 }
 
 const EMPTY_FORM: RecurringFormValues = {
@@ -39,6 +42,16 @@ const EMPTY_FORM: RecurringFormValues = {
   description: null,
   frequency: 'monthly',
   nextDate: format(new Date(), 'yyyy-MM-dd'),
+  totalInstallments: null,
+  paidInstallments: 0,
+}
+
+/** Default plan length when switching to installments (e.g. paylater 3x). */
+const DEFAULT_INSTALLMENTS = 3
+
+/** Parses an `<input type="number">` value; empty becomes NaN so zod reports it. */
+function toInt(value: string): number {
+  return value === '' ? Number.NaN : Number(value)
 }
 
 function toFormValues(item: RecurringRow | null, defaultAccountId: string): RecurringFormValues {
@@ -51,6 +64,8 @@ function toFormValues(item: RecurringRow | null, defaultAccountId: string): Recu
     description: item.description,
     frequency: item.frequency,
     nextDate: item.next_date,
+    totalInstallments: item.total_installments,
+    paidInstallments: item.paid_installments,
   }
 }
 
@@ -74,6 +89,13 @@ export function RecurringFormDialog({
   })
   const { register, control, handleSubmit, reset, setValue, watch, formState: { errors } } = form
   const type = watch('type')
+  const totalInstallments = watch('totalInstallments')
+  const paidInstallments = watch('paidInstallments')
+  const amount = Number(unformatNumberInput(String(watch('amount') ?? ''))) || 0
+  const isInstallment = totalInstallments !== null
+  const remaining = isInstallment
+    ? Math.max(0, (totalInstallments || 0) - (paidInstallments || 0))
+    : 0
 
   useEffect(() => {
     if (open) reset(toFormValues(item, defaultAccountId))
@@ -203,6 +225,95 @@ export function RecurringFormDialog({
             />
           </div>
 
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Duration</Label>
+            <Tabs
+              value={isInstallment ? 'installments' : 'ongoing'}
+              onValueChange={value => {
+                if (value === 'installments') {
+                  setValue('totalInstallments', DEFAULT_INSTALLMENTS)
+                  setValue('paidInstallments', 0)
+                } else {
+                  setValue('totalInstallments', null)
+                  setValue('paidInstallments', 0)
+                }
+              }}
+            >
+              <TabsList className="h-9 w-full rounded-xl p-1">
+                <TabsTrigger value="ongoing" className="h-full flex-1">No end</TabsTrigger>
+                <TabsTrigger value="installments" className="h-full flex-1">Installments / Paylater</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+
+          {isInstallment && (
+            <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="recurring-total-installments" className="text-sm font-medium">
+                    Number of payments
+                  </Label>
+                  <Controller
+                    control={control}
+                    name="totalInstallments"
+                    render={({ field }) => (
+                      <Input
+                        id="recurring-total-installments"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={360}
+                        className="h-9"
+                        value={Number.isNaN(field.value) ? '' : (field.value ?? '')}
+                        onChange={event => field.onChange(toInt(event.target.value))}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        aria-invalid={Boolean(errors.totalInstallments)}
+                      />
+                    )}
+                  />
+                  <FieldError error={errors.totalInstallments} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="recurring-paid-installments" className="text-sm font-medium">
+                    Already paid
+                  </Label>
+                  <Controller
+                    control={control}
+                    name="paidInstallments"
+                    render={({ field }) => (
+                      <Input
+                        id="recurring-paid-installments"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={totalInstallments ?? undefined}
+                        className="h-9"
+                        value={Number.isNaN(field.value) ? '' : field.value}
+                        onChange={event => field.onChange(toInt(event.target.value))}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        aria-invalid={Boolean(errors.paidInstallments)}
+                      />
+                    )}
+                  />
+                  <FieldError error={errors.paidInstallments} />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {remaining > 0 ? (
+                  <>
+                    {remaining}× {formatCurrency(amount)} left
+                    {' · '}total {formatCurrency(amount * (totalInstallments || 0))}.
+                    {' '}The rule stops after the last payment.
+                  </>
+                ) : (
+                  'This plan is paid off.'
+                )}
+              </p>
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="recurring-frequency" className="text-sm font-medium">Frequency</Label>
@@ -222,7 +333,9 @@ export function RecurringFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="recurring-next-date" className="text-sm font-medium">Next date</Label>
+              <Label htmlFor="recurring-next-date" className="text-sm font-medium">
+                {isInstallment ? 'Next payment date' : 'Next date'}
+              </Label>
               <Input
                 id="recurring-next-date"
                 type="date"

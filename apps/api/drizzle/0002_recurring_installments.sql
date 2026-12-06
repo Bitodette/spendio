@@ -1,0 +1,3 @@
+ALTER TABLE "recurring_transactions" ADD COLUMN "total_installments" integer;--> statement-breakpoint
+ALTER TABLE "recurring_transactions" ADD COLUMN "paid_installments" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "recurring_transactions" ADD CONSTRAINT "recurring_installments_check" CHECK ("recurring_transactions"."paid_installments" >= 0 and ("recurring_transactions"."total_installments" is null or ("recurring_transactions"."total_installments" >= 1 and "recurring_transactions"."paid_installments" <= "recurring_transactions"."total_installments")));

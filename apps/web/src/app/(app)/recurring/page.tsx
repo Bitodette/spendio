@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import {
-  createRecurring, deleteRecurring, listRecurring, postDueRecurring,
+  createRecurring, deleteRecurring, isPaidOff, listRecurring, postDueRecurring,
   setRecurringActive, updateRecurring, type RecurringInput, type RecurringRow,
 } from '@/lib/api/recurring'
 import { listAccountOptions, type AccountOptionRow } from '@/lib/api/accounts'
@@ -307,6 +307,7 @@ export default function RecurringPage() {
               const isDue = item.is_active && item.next_date <= today
               const isConfirming = confirmingId === item.id
               const isToggling = toggleMutation.isPending && toggleMutation.variables?.id === item.id
+              const paidOff = isPaidOff(item)
 
               return (
                 <div
@@ -346,8 +347,13 @@ export default function RecurringPage() {
                               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
                               : 'bg-muted text-muted-foreground',
                           )}>
-                            {item.is_active ? 'Active' : 'Paused'}
+                            {paidOff ? 'Paid off' : item.is_active ? 'Active' : 'Paused'}
                           </span>
+                          {item.total_installments !== null && (
+                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 tabular-nums dark:bg-sky-950/40 dark:text-sky-400">
+                              Installment {item.paid_installments}/{item.total_installments}
+                            </span>
+                          )}
                           {isDue && (
                             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
                               Due
@@ -357,8 +363,30 @@ export default function RecurringPage() {
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {acc?.name || 'Unknown account'}
                           {cat ? ` · ${cat.name}` : ''}
-                          {` · Next ${format(parseISO(item.next_date), 'd MMM yyyy')}`}
+                          {paidOff ? '' : ` · Next ${format(parseISO(item.next_date), 'd MMM yyyy')}`}
                         </p>
+                        {item.total_installments !== null && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <div
+                              className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted"
+                              role="progressbar"
+                              aria-label={`${item.paid_installments} of ${item.total_installments} installments paid`}
+                              aria-valuemin={0}
+                              aria-valuemax={item.total_installments}
+                              aria-valuenow={item.paid_installments}
+                            >
+                              <div
+                                className="h-full rounded-full bg-sky-500"
+                                style={{ width: `${(item.paid_installments / item.total_installments) * 100}%` }}
+                              />
+                            </div>
+                            {!paidOff && (
+                              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                                {formatCurrency(item.amount * (item.total_installments - item.paid_installments))} left
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -382,7 +410,7 @@ export default function RecurringPage() {
                           aria-label={item.is_active ? `Pause ${title}` : `Resume ${title}`}
                           title={item.is_active ? 'Pause' : 'Resume'}
                           onClick={() => toggleActive(item)}
-                          disabled={isToggling}
+                          disabled={isToggling || paidOff}
                         >
                           {item.is_active
                             ? <Pause className="h-3.5 w-3.5" />

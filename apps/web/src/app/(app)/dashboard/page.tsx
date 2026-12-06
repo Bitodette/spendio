@@ -17,6 +17,7 @@ import { ExpenseByCategoryCard } from '@/components/dashboard/ExpenseByCategoryC
 import { SpendingTrendCard } from '@/components/dashboard/SpendingTrendCard'
 import { RecentTransactionsCard } from '@/components/dashboard/RecentTransactionsCard'
 import { SavingsGoalsCard } from '@/components/dashboard/SavingsGoalsCard'
+import { PaylaterCard } from '@/components/dashboard/PaylaterCard'
 import { ExportCsvDialog } from '@/components/dashboard/ExportCsvDialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { useAuth } from '@/lib/auth'
@@ -367,6 +368,8 @@ export default function DashboardPage() {
       )}
 
       <SavingsGoalsCard mask={mask} />
+
+      <PaylaterCard mask={mask} />
 
       <div className="grid gap-6 md:grid-cols-5">
         <ExpenseByCategoryCard slices={chart} periodLabel={periodLabel} />

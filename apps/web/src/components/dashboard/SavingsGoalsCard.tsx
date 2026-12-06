@@ -85,7 +85,7 @@ export function SavingsGoalsCard({
         </div>
       ) : (
         <div className="grid gap-px bg-border sm:grid-cols-2">
-          {sorted.map(goal => {
+          {sorted.map((goal, index) => {
             const pct = goal.target_amount > 0
               ? Math.round((goal.current_amount / goal.target_amount) * 100)
               : 0
@@ -93,7 +93,14 @@ export function SavingsGoalsCard({
             const color = goal.color || '#6366f1'
 
             return (
-              <div key={goal.id} className="bg-card p-4">
+              <div
+                key={goal.id}
+                className={cn(
+                  'bg-card p-4',
+                  // An odd last goal (including a lone one) spans the full row.
+                  index === sorted.length - 1 && sorted.length % 2 === 1 && 'sm:col-span-2',
+                )}
+              >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <div
@@ -142,8 +149,6 @@ export function SavingsGoalsCard({
               </div>
             )
           })}
-          {/* Fill the empty grid cell when the goal count is odd. */}
-          {sorted.length % 2 === 1 && <div className="hidden bg-card sm:block" />}
         </div>
       )}
 

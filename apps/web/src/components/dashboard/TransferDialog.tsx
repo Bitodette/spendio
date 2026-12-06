@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { format } from 'date-fns'
 import { Controller } from 'react-hook-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createTransferSchema, type CreateTransferInput } from '@spendio/shared'
@@ -18,13 +19,16 @@ import { transferBetweenAccounts } from '@/lib/api/transfer'
 import { invalidateTransactionQueries } from '@/lib/query-invalidation'
 import type { Account } from '@/types/database'
 
-const EMPTY_FORM = {
+const emptyForm = () => ({
   fromId: '',
   toId: '',
   amount: '',
   fee: '0',
   description: '',
-}
+  date: format(new Date(), 'yyyy-MM-dd'),
+})
+
+type TransferForm = ReturnType<typeof emptyForm>
 
 interface Props {
   accounts: Account[]
@@ -34,13 +38,13 @@ interface Props {
 
 export function TransferDialog({ accounts, open, onOpenChange }: Props) {
   const queryClient = useQueryClient()
-  const form = useZodForm<typeof EMPTY_FORM, CreateTransferInput>(createTransferSchema, {
-    defaultValues: EMPTY_FORM,
+  const form = useZodForm<TransferForm, CreateTransferInput>(createTransferSchema, {
+    defaultValues: emptyForm(),
   })
   const { control, handleSubmit, reset, setValue, getValues, register, formState: { errors } } = form
 
   useEffect(() => {
-    if (open) reset(EMPTY_FORM)
+    if (open) reset(emptyForm())
   }, [open, reset])
 
   const transferMutation = useMutation({
@@ -54,7 +58,7 @@ export function TransferDialog({ accounts, open, onOpenChange }: Props) {
   const close = (next: boolean) => {
     onOpenChange(next)
     if (!next) {
-      reset(EMPTY_FORM)
+      reset(emptyForm())
       transferMutation.reset()
     }
   }
@@ -152,6 +156,18 @@ export function TransferDialog({ accounts, open, onOpenChange }: Props) {
               )}
             />
             <FieldError error={errors.fee} />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="transfer-date">Date</Label>
+            <Input
+              id="transfer-date"
+              type="date"
+              max={format(new Date(), 'yyyy-MM-dd')}
+              aria-invalid={Boolean(errors.date)}
+              {...register('date')}
+            />
+            <FieldError error={errors.date} />
           </div>
 
           <div className="space-y-2">

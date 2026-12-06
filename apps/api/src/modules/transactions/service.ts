@@ -212,7 +212,7 @@ export async function deleteTransaction(userId: string, id: string): Promise<voi
 
 export async function transferBetweenAccounts(
   userId: string,
-  input: { fromId: string; toId: string; amount: string; fee: string; description: string },
+  input: { fromId: string; toId: string; amount: string; fee: string; description: string; date?: string },
 ): Promise<{ from: TransactionDto; to: TransactionDto }> {
   return db.transaction(async tx => {
     const accountMap = await lockAccounts(tx, userId, [input.fromId, input.toId])
@@ -221,7 +221,7 @@ export async function transferBetweenAccounts(
 
     const note = input.description.trim() || 'Transfer'
     const total = addMoney(input.amount, input.fee)
-    const today = todayIso()
+    const date = input.date ?? todayIso()
 
     const [fromRow] = await tx
       .insert(transactions)
@@ -231,7 +231,7 @@ export async function transferBetweenAccounts(
         type: 'expense',
         amount: total,
         description: `${note} → ${toAccount.name}`,
-        date: today,
+        date,
       })
       .returning()
 
@@ -243,7 +243,7 @@ export async function transferBetweenAccounts(
         type: 'income',
         amount: input.amount,
         description: `${note} ← ${fromAccount.name}`,
-        date: today,
+        date,
       })
       .returning()
 

@@ -15,7 +15,15 @@ export interface RecurringRow {
   frequency: Frequency
   next_date: string
   is_active: boolean
+  /** Installment plans (paylater). Null for an open-ended rule. */
+  total_installments: number | null
+  paid_installments: number
   created_at: string
+}
+
+/** True once every installment of a plan has been posted. */
+export function isPaidOff(row: RecurringRow): boolean {
+  return row.total_installments !== null && row.paid_installments >= row.total_installments
 }
 
 export type RecurringInput = CreateRecurringInput
@@ -30,6 +38,8 @@ interface RecurringDto {
   frequency: Frequency
   nextDate: string
   isActive: boolean
+  totalInstallments: number | null
+  paidInstallments: number
   createdAt: string
 }
 
@@ -44,6 +54,8 @@ function toRecurringRow(dto: RecurringDto): RecurringRow {
     frequency: dto.frequency,
     next_date: dto.nextDate,
     is_active: dto.isActive,
+    total_installments: dto.totalInstallments,
+    paid_installments: dto.paidInstallments,
     created_at: dto.createdAt,
   }
 }

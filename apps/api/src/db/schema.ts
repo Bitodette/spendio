@@ -210,12 +210,19 @@ export const recurringTransactions = pgTable('recurring_transactions', {
   frequency: text('frequency').$type<Frequency>().notNull(),
   nextDate: date('next_date', { mode: 'string' }).notNull(),
   isActive: boolean('is_active').default(true).notNull(),
+  /** Set for installment plans (paylater): the rule stops after this many posts. */
+  totalInstallments: integer('total_installments'),
+  paidInstallments: integer('paid_installments').default(0).notNull(),
   ...timestamps,
 }, table => [
   index('recurring_user_next_date_idx').on(table.userId, table.nextDate),
   check('recurring_type_check', sql`${table.type} in ('income', 'expense')`),
   check('recurring_frequency_check', sql`${table.frequency} in ('weekly', 'monthly', 'yearly')`),
   check('recurring_amount_check', sql`${table.amount} > 0`),
+  check(
+    'recurring_installments_check',
+    sql`${table.paidInstallments} >= 0 and (${table.totalInstallments} is null or (${table.totalInstallments} >= 1 and ${table.paidInstallments} <= ${table.totalInstallments}))`,
+  ),
 ])
 
 export const savingsGoals = pgTable('savings_goals', {

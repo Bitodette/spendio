@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { nonNegativeMoneySchema, positiveMoneySchema, uuidSchema } from './common.js'
+import { isoDateSchema, nonNegativeMoneySchema, positiveMoneySchema, uuidSchema } from './common.js'
 import { transactionDtoSchema } from './transactions.js'
 
 export const createTransferSchema = z
@@ -9,6 +9,8 @@ export const createTransferSchema = z
     amount: positiveMoneySchema,
     fee: nonNegativeMoneySchema.default('0.00'),
     description: z.string().trim().max(200).default(''),
+    /** Defaults to today on the server, so a forgotten transfer can be backdated. */
+    date: isoDateSchema.optional(),
   })
   .strict()
   .refine(input => input.fromId !== input.toId, {

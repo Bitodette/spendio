@@ -14,7 +14,7 @@ import { accounts, categories, recurringTransactions, type RecurringTransaction 
 import { requireAuth } from '../../auth/middleware.js'
 import { nextFrequencyDate, todayIso } from '../../lib/dates.js'
 import { iso } from '../../lib/dto.js'
-import { conflict, notFound } from '../../lib/http-error.js'
+import { conflict, notFound, unprocessable } from '../../lib/http-error.js'
 import {
   assertCategoryForType,
   createTransactionRecord,
@@ -48,6 +48,8 @@ function toRecurringDto(row: RecurringTransaction) {
     frequency: row.frequency,
     nextDate: row.nextDate,
     isActive: row.isActive,
+    totalInstallments: row.totalInstallments,
+    paidInstallments: row.paidInstallments,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
   }
@@ -97,6 +99,10 @@ recurringRouter.post('/', async (req, res) => {
         description: input.description ?? null,
         frequency: input.frequency,
         nextDate: input.nextDate,
+        totalInstallments: input.totalInstallments ?? null,
+        paidInstallments: input.totalInstallments == null ? 0 : (input.paidInstallments ?? 0),
+        isActive:
+          input.totalInstallments == null || (input.paidInstallments ?? 0) < input.totalInstallments,
       })
       .returning()
     return created
@@ -127,6 +133,24 @@ recurringRouter.patch('/:id', async (req, res) => {
     await assertAccount(tx, userId, nextAccountId)
     await assertCategoryForType(tx, userId, nextCategoryId, nextType)
 
+    // Installment plans: a finished plan is paused and cannot be resumed until
+    // its total is raised.
+    const nextTotal =
+      input.totalInstallments === undefined ? existing.totalInstallments : input.totalInstallments
+    const nextPaid = nextTotal === null ? 0 : (input.paidInstallments ?? existing.paidInstallments)
+    let nextIsActive = input.isActive
+    if (nextTotal !== null) {
+      if (nextPaid > nextTotal) {
+        throw unprocessable('INSTALLMENTS_INVALID', 'Paid installments cannot exceed the total')
+      }
+      if (nextPaid >= nextTotal) {
+        if (input.isActive === true) {
+          throw conflict('INSTALLMENTS_COMPLETE', 'This installment plan is already paid off')
+        }
+        nextIsActive = false
+      }
+    }
+
     const changes = Object.fromEntries(
       Object.entries({
         accountId: input.accountId,
@@ -136,7 +160,12 @@ recurringRouter.patch('/:id', async (req, res) => {
         description: input.description,
         frequency: input.frequency,
         nextDate: input.nextDate,
-        isActive: input.isActive,
+        isActive: nextIsActive,
+        totalInstallments: input.totalInstallments,
+        paidInstallments:
+          input.totalInstallments === undefined && input.paidInstallments === undefined
+            ? undefined
+            : nextPaid,
       }).filter(([, value]) => value !== undefined),
     )
 
@@ -190,13 +219,19 @@ recurringRouter.post('/:id/post', async (req, res) => {
     if (rule.nextDate > today) {
       throw conflict('RECURRING_NOT_DUE', 'This recurring transaction is not due yet')
     }
+    const isInstallment = rule.totalInstallments !== null
+    if (isInstallment && rule.paidInstallments >= rule.totalInstallments!) {
+      throw conflict('INSTALLMENTS_COMPLETE', 'This installment plan is already paid off')
+    }
+    const paidInstallments = isInstallment ? rule.paidInstallments + 1 : rule.paidInstallments
 
     await lockAccounts(tx, userId, [rule.accountId])
     await assertCategoryForType(tx, userId, rule.categoryId, rule.type)
 
-    const description = rule.description
-      ? `${rule.description} (otomatis)`
+    const suffix = isInstallment
+      ? `(cicilan ${paidInstallments}/${rule.totalInstallments})`
       : '(otomatis)'
+    const description = rule.description ? `${rule.description} ${suffix}` : suffix
 
     const transaction = await createTransactionRecord(tx, userId, {
       accountId: rule.accountId,
@@ -209,7 +244,12 @@ recurringRouter.post('/:id/post', async (req, res) => {
 
     const [updated] = await tx
       .update(recurringTransactions)
-      .set({ nextDate: nextFrequencyDate(rule.nextDate, rule.frequency) })
+      .set({
+        nextDate: nextFrequencyDate(rule.nextDate, rule.frequency),
+        paidInstallments,
+        // The last installment ends the plan.
+        ...(isInstallment && paidInstallments >= rule.totalInstallments! ? { isActive: false } : {}),
+      })
       .where(
         and(
           eq(recurringTransactions.userId, userId),
