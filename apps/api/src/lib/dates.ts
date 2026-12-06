@@ -59,6 +59,16 @@ export function budgetWindow(
   }
 }
 
+/** Inclusive first and last day of a `YYYY-MM` month. */
+export function monthWindow(month: string): { start: string; end: string } {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const first = new Date(year, monthNumber - 1, 1)
+  return {
+    start: format(first, 'yyyy-MM-dd'),
+    end: format(endOfMonth(first), 'yyyy-MM-dd'),
+  }
+}
+
 export function currentMonthBounds(now = new Date()): { start: string; end: string } {
   return {
     start: format(startOfMonth(now), 'yyyy-MM-dd'),

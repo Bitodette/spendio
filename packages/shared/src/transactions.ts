@@ -70,6 +70,13 @@ export const updateTransactionSchema = z
     message: 'At least one field is required',
   })
 
+/** `YYYY-MM` calendar month for the CSV export. */
+export const transactionExportQuerySchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use the YYYY-MM month format'),
+})
+
 export const transactionCursorSchema = z.object({
   date: isoDateSchema,
   createdAt: z.string(),
@@ -82,4 +89,5 @@ export type TransactionSummary = z.infer<typeof transactionSummarySchema>
 export type TransactionFilters = z.infer<typeof transactionFiltersSchema>
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>
+export type TransactionExportQuery = z.infer<typeof transactionExportQuerySchema>
 export type TransactionCursor = z.infer<typeof transactionCursorSchema>

@@ -16,6 +16,7 @@ import { z } from 'zod'
 import {
   createTransactionSchema,
   transactionCursorSchema,
+  transactionExportQuerySchema,
   transactionDtoSchema,
   transactionFiltersSchema,
   transactionListResponseSchema,
@@ -25,7 +26,8 @@ import { parseResponse } from '../../lib/response.js'
 import { db } from '../../db/client.js'
 import { accounts, categories, transactions } from '../../db/schema.js'
 import { requireAuth } from '../../auth/middleware.js'
-import { dateWindow } from '../../lib/dates.js'
+import { dateWindow, monthWindow } from '../../lib/dates.js'
+import { toCsv } from '../../lib/csv.js'
 import { transactionDto } from '../../lib/dto.js'
 import { HttpError, notFound } from '../../lib/http-error.js'
 import {
@@ -148,6 +150,50 @@ transactionsRouter.get('/', async (req, res) => {
       summary,
     }),
   )
+})
+
+// Registered before `/:id` so `export` is not parsed as a transaction id.
+transactionsRouter.get('/export', async (req, res) => {
+  const userId = req.auth!.user.id
+  const { month } = transactionExportQuerySchema.parse(req.query)
+  const { start, end } = monthWindow(month)
+
+  const rows = await db
+    .select({
+      date: transactions.date,
+      type: transactions.type,
+      amount: transactions.amount,
+      description: transactions.description,
+      categoryName: categories.name,
+      accountName: accounts.name,
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .leftJoin(accounts, eq(transactions.accountId, accounts.id))
+    .where(and(
+      eq(transactions.userId, userId),
+      gte(transactions.date, start),
+      lte(transactions.date, end),
+    ))
+    .orderBy(transactions.date, transactions.createdAt, transactions.id)
+
+  const csv = toCsv([
+    ['Date', 'Type', 'Category', 'Account', 'Description', 'Amount'],
+    ...rows.map(row => [
+      row.date,
+      row.type,
+      row.categoryName ?? '',
+      row.accountName ?? '',
+      row.description ?? '',
+      row.type === 'expense' ? `-${row.amount}` : row.amount,
+    ]),
+  ])
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+  res.setHeader('Content-Disposition', `attachment; filename="spendio-${month}.csv"`)
+  res.setHeader('Cache-Control', 'no-store')
+  // BOM so Excel opens UTF-8 text (category names, descriptions) correctly.
+  res.send(`\uFEFF${csv}`)
 })
 
 transactionsRouter.get('/:id', async (req, res) => {

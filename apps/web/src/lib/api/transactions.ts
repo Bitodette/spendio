@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api/client'
+import { apiDownload, apiFetch } from '@/lib/api/client'
 import { fromMoney } from '@/lib/api/money'
 import { listAccountOptions } from '@/lib/api/accounts'
 import { listCategories } from '@/lib/api/categories'
@@ -151,4 +151,12 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
 
 export async function deleteTransaction(id: string): Promise<void> {
   await apiFetch(`/api/v1/transactions/${id}`, { method: 'DELETE' })
+}
+
+/** Downloads every transaction in a `YYYY-MM` month as CSV. */
+export function downloadTransactionsCsv(month: string): Promise<void> {
+  return apiDownload(
+    `/api/v1/transactions/export?${new URLSearchParams({ month })}`,
+    `spendio-${month}.csv`,
+  )
 }

@@ -82,3 +82,36 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   return payload as T
 }
+
+/**
+ * Downloads a file endpoint (such as a CSV export) through the browser with
+ * the session cookie. API errors are thrown as `ApiError`, like `apiFetch`.
+ */
+export async function apiDownload(path: string, filename: string): Promise<void> {
+  const response = await fetch(apiUrl(path), { credentials: 'include' })
+
+  if (!response.ok) {
+    let error: ApiErrorBody['error']
+    try {
+      error = ((await response.json()) as ApiErrorBody).error
+    } catch {
+      error = undefined
+    }
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'REQUEST_FAILED',
+      error?.message ?? `Request failed with status ${response.status}`,
+      error?.details,
+    )
+  }
+
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  // Let the browser start the download before the URL is released.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

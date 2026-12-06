@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   budgetWindow,
   dateWindow,
+  monthWindow,
   nextFrequencyDate,
   parseNow,
   todayIso,
@@ -45,5 +46,12 @@ describe('recurring dates', () => {
     expect(parsed.getFullYear()).toBe(2026)
     expect(parsed.getMonth()).toBe(9)
     expect(parsed.getDate()).toBe(26)
+  })
+})
+
+describe('monthWindow', () => {
+  it('covers the whole month, including leap February', () => {
+    expect(monthWindow('2024-02')).toEqual({ start: '2024-02-01', end: '2024-02-29' })
+    expect(monthWindow('2026-12')).toEqual({ start: '2026-12-01', end: '2026-12-31' })
   })
 })

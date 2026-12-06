@@ -7,7 +7,7 @@ import { format, subMonths } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import {
   TrendingUp, TrendingDown, CreditCard, ArrowUpRight, Plus,
-  Wallet, Landmark, Banknote, ArrowRightLeft, Edit, Eye, EyeOff,
+  Wallet, Landmark, Banknote, ArrowRightLeft, Edit, Eye, EyeOff, Download,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
@@ -16,6 +16,8 @@ import { TransactionDialog } from '@/components/transactions/TransactionDialog'
 import { ExpenseByCategoryCard } from '@/components/dashboard/ExpenseByCategoryCard'
 import { SpendingTrendCard } from '@/components/dashboard/SpendingTrendCard'
 import { RecentTransactionsCard } from '@/components/dashboard/RecentTransactionsCard'
+import { SavingsGoalsCard } from '@/components/dashboard/SavingsGoalsCard'
+import { ExportCsvDialog } from '@/components/dashboard/ExportCsvDialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { useAuth } from '@/lib/auth'
 import { getPreference, setPreference } from '@/lib/api/preferences'
@@ -117,6 +119,7 @@ export default function DashboardPage() {
   const [hideBalanceOverride, setHideBalanceOverride] = useState<boolean | null>(null)
   const [transferOpen, setTransferOpen] = useState(false)
   const [transactionOpen, setTransactionOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
 
   const dashboardQuery = useQuery({
     queryKey: queryKeys.dashboard,
@@ -208,17 +211,29 @@ export default function DashboardPage() {
             {periodLabel} overview
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={hideBalance ? 'Show balances' : 'Hide balances'}
-          className="h-9 w-9 shrink-0 !active:translate-y-0"
-          onClick={() => savePreference(!hideBalance)}
-        >
-          <span className="relative flex h-4 w-4 items-center justify-center">
-            {hideBalance ? <EyeOff className="absolute h-4 w-4" /> : <Eye className="absolute h-4 w-4" />}
-          </span>
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Export CSV"
+            title="Export CSV"
+            className="h-9 w-9"
+            onClick={() => setExportOpen(true)}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={hideBalance ? 'Show balances' : 'Hide balances'}
+            className="h-9 w-9 shrink-0 !active:translate-y-0"
+            onClick={() => savePreference(!hideBalance)}
+          >
+            <span className="relative flex h-4 w-4 items-center justify-center">
+              {hideBalance ? <EyeOff className="absolute h-4 w-4" /> : <Eye className="absolute h-4 w-4" />}
+            </span>
+          </Button>
+        </div>
       </div>
 
       {preferenceQuery.isError && (
@@ -351,6 +366,8 @@ export default function DashboardPage() {
         </div>
       )}
 
+      <SavingsGoalsCard mask={mask} />
+
       <div className="grid gap-6 md:grid-cols-5">
         <ExpenseByCategoryCard slices={chart} periodLabel={periodLabel} />
         <SpendingTrendCard monthlyTotals={monthlyTotals} dailyTotals={dailyTotals} now={now} />
@@ -363,6 +380,7 @@ export default function DashboardPage() {
         open={transferOpen}
         onOpenChange={setTransferOpen}
       />
+      <ExportCsvDialog open={exportOpen} onOpenChange={setExportOpen} now={now} />
       <TransactionDialog
         open={transactionOpen}
         onOpenChange={setTransactionOpen}
