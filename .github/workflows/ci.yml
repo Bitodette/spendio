@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # A hung test is killed by the step timeout and fails the job.
+      - run: npm run test:unit
+        timeout-minutes: 5
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Cache Next.js build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('apps/web/src/**', 'packages/shared/src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.invalid
+
+  docker:
+    name: API image
+    # Production EC2 is arm64 (t4g, Graviton): build natively on an arm runner.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/arm64
+          push: false
+          load: true
+          tags: spendio-api:ci
+          cache-from: type=gha,scope=spendio-api
+          cache-to: type=gha,scope=spendio-api,mode=max
+      - name: Image runs as non-root
+        run: |
+          user=$(docker image inspect -f '{{.Config.User}}' spendio-api:ci)
+          echo "image user: ${user:-root}"
+          [[ -n "$user" && "$user" != root && "$user" != 0 ]]
+
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: spendio
+          POSTGRES_PASSWORD: spendio
+          POSTGRES_DB: spendio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U spendio -d spendio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://spendio:spendio@localhost:5432/spendio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Migration files are consistent
+        run: npm run db:check
+      - name: Schema has no ungenerated changes
+        working-directory: apps/api
+        run: |
+          npx drizzle-kit generate
+          if [[ -n "$(git status --porcelain -- drizzle)" ]]; then
+            git status --porcelain -- drizzle
+            echo "::error::schema.ts changed without a migration. Run 'npm run db:generate' and commit the result."
+            exit 1
+          fi
+      - name: Build API
+        run: npm run build -w @spendio/api
+      - name: Apply migrations to an empty database (deploy path)
+        run: npm run db:migrate:deploy -w @spendio/api
+      - name: Re-running migrations is a no-op
+        run: npm run db:migrate:deploy -w @spendio/api
+
+  # Single required check for branch protection. Fails if any job above
+  # failed, was cancelled or timed out; skipped jobs never count as green.
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [lint, typecheck, test, build, docker, migrations]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check job results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do [[ "$r" == success ]] || exit 1; done

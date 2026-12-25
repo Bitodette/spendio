@@ -1,0 +1,34 @@
+# Manual rollback (or roll-forward) to any version that was released before.
+# Uses the same path as a release deploy, including approval on "production".
+# Migrations are forward-only: an older image finds nothing new to apply, so the
+# schema stays as it is. Keep migrations backward compatible for this to work.
+name: Rollback production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag to deploy (e.g. v1.2.0)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+run-name: Rollback production to ${{ inputs.version }}
+
+jobs:
+  deploy:
+    # Deploy scripts come from the commit this runs on, so only main may run it.
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      version: ${{ inputs.version }}
+      record: false
+    secrets: inherit
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      packages: read
+      id-token: write

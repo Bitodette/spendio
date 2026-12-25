@@ -1,0 +1,92 @@
+# Builds the release artifacts for every commit on main. Nothing goes live here:
+#   - API: Docker image ghcr.io/<owner>/spendio-api:sha-<commit>
+#   - Web: a Vercel production build deployed with --skip-domain (not served on
+#     the production domain until deploy-production.yml promotes it)
+# Publishing a GitHub Release later promotes exactly these artifacts.
+name: Build
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  api-image:
+    name: API image
+    # Production EC2 is arm64 (t4g, Graviton): build natively on an arm runner.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/spendio-api" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=spendio-api
+          cache-from: type=gha,scope=spendio-api
+          cache-to: type=gha,scope=spendio-api,mode=max
+          provenance: mode=max
+          sbom: true
+
+  web-build:
+    name: Web build (Vercel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: build # holds VERCEL_TOKEN; restrict it to the main branch
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0 --no-audit --no-fund
+      - name: Pull production settings and env
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Upload build (not live)
+        run: |
+          url=$(vercel deploy --prebuilt --prod --skip-domain \
+                  --meta gitSha="$GITHUB_SHA" --token="$VERCEL_TOKEN")
+          echo "Deployment: $url"
+          jq -n --arg url "$url" --arg sha "$GITHUB_SHA" '{url: $url, sha: $sha}' > vercel-deployment.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vercel-deployment
+          path: vercel-deployment.json
+          retention-days: 90
+          if-no-files-found: error

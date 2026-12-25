@@ -1,0 +1,27 @@
+# Spendio API container on EC2, managed by deploy/remote-deploy.sh.
+# Host networking keeps DATABASE_URL=...@127.0.0.1:5432 (compose.prod.yaml) and
+# nginx's proxy_pass http://127.0.0.1:4000 working unchanged.
+name: spendio-api
+
+services:
+  api:
+    image: ${API_IMAGE:?API_IMAGE is required}
+    container_name: spendio-api
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - ${API_ENV_FILE:?API_ENV_FILE is required}
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"

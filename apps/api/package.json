@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:deploy": "node dist/db/migrate.js",
     "db:check": "drizzle-kit check",
     "db:seed": "tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
