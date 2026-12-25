@@ -183,6 +183,10 @@ npm run typecheck
 npm run lint
 ```
 
+## Deployment
+
+The API runs as a Docker container on EC2 and the web app on Vercel. CI/CD runs on GitHub Actions: every pull request goes through the `CI` and `Security` workflows, merges to main build the release artifacts, and publishing a GitHub Release deploys them to production after approval. See [docs/deploy-aws.md](docs/deploy-aws.md) for the workflows, rollbacks and one-time setup.
+
 ## License
 
 Released under the [MIT License](LICENSE).

@@ -1,0 +1,25 @@
+# Publishing a GitHub Release (not a pre-release) deploys that tag to
+# production, after manual approval on the "production" environment.
+name: Deploy production
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ !github.event.release.prerelease }}
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      version: ${{ github.event.release.tag_name }}
+      record: true
+    secrets: inherit
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      packages: write
+      id-token: write
