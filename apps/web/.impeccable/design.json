@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T23:33:38.675680+00:00",
+  "title": "Design System: Spendio",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f3f5f8",
+        "tonalRamp": [
+          "#0b1220",
+          "#1e293b",
+          "#334155",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#e4e8ee",
+          "#f3f5f8"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f172a",
+        "tonalRamp": [
+          "#0f172a",
+          "#1e293b",
+          "#334155",
+          "#475569",
+          "#5b6577",
+          "#97a3b6",
+          "#d0d7e1",
+          "#f3f5f8"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#5b6577"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#e4e8ee"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#d0d7e1"
+      },
+      "accent-green": {
+        "role": "primary",
+        "displayName": "Accent (default green, user-selectable)",
+        "canonical": "var(--primary)",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#22c55e",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ],
+        "presets": {
+          "green": [
+            "#15803d",
+            "#4ade80"
+          ],
+          "blue": [
+            "#2563eb",
+            "#60a5fa"
+          ],
+          "red": [
+            "#dc2626",
+            "#f87171"
+          ],
+          "purple": [
+            "#7c3aed",
+            "#a78bfa"
+          ],
+          "brown": [
+            "#b45309",
+            "#fbbf24"
+          ],
+          "grey": [
+            "#475569",
+            "#94a3b8"
+          ]
+        }
+      },
+      "accent-contrast": {
+        "role": "primary",
+        "displayName": "Accent Contrast",
+        "canonical": "var(--primary-foreground)"
+      },
+      "income": {
+        "role": "semantic",
+        "displayName": "Income",
+        "canonical": "#147a3a"
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Warning",
+        "canonical": "#a16207"
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Danger",
+        "canonical": "#dc2626"
+      },
+      "paper-dark": {
+        "role": "dark-mode",
+        "displayName": "Paper Dark",
+        "canonical": "#0b1220"
+      },
+      "surface-dark": {
+        "role": "dark-mode",
+        "displayName": "Surface Dark",
+        "canonical": "#121a2b"
+      },
+      "raised-dark": {
+        "role": "dark-mode",
+        "displayName": "Raised Dark",
+        "canonical": "#172137"
+      },
+      "ink-dark": {
+        "role": "dark-mode",
+        "displayName": "Ink Dark",
+        "canonical": "#e7ecf3"
+      },
+      "ink-soft-dark": {
+        "role": "dark-mode",
+        "displayName": "Ink Soft Dark",
+        "canonical": "#97a3b6"
+      },
+      "rule-dark": {
+        "role": "dark-mode",
+        "displayName": "Rule Dark",
+        "canonical": "#222e45"
+      },
+      "accent-green-dark": {
+        "role": "dark-mode",
+        "displayName": "Accent Green Dark",
+        "canonical": "#4ade80"
+      },
+      "income-dark": {
+        "role": "dark-mode",
+        "displayName": "Income Dark",
+        "canonical": "#4ade80"
+      },
+      "danger-dark": {
+        "role": "dark-mode",
+        "displayName": "Danger Dark",
+        "canonical": "#f87171"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The total balance only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles; 1.875rem from 640px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headers and Insights card titles."
+      },
+      "money": {
+        "displayName": "Money",
+        "purpose": "Amounts in rows and lists, tabular."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Row text and descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, captions, deltas, in Ink Soft."
+      },
+      "tab-label": {
+        "displayName": "Tab label",
+        "purpose": "Phone tab bar."
+      },
+      "sentence": {
+        "displayName": "Sentence",
+        "purpose": "The landing page's live opening sentence (2.5rem phones, 3.75rem from 640px, clamp from 1024px); the closing line reuses its weight and scale."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Landing section h2s, full sentences; 1.875rem on phones, 3rem from 640px."
+      },
+      "auth-heading": {
+        "displayName": "Auth heading",
+        "purpose": "Sign-in and sign-up h1; 1.75rem, 1.875rem from 640px, 2rem from 1024px."
+      },
+      "evidence-sentence": {
+        "displayName": "Evidence sentence",
+        "purpose": "Sample-month sentence beside the auth form from 1024px (1.25rem in the compact panel); always smaller than the auth heading."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -14px rgb(15 23 42 / 0.22)",
+        "dark": "0 0 0 1px var(--rule)",
+        "purpose": "Every card and the active segmented tab."
+      },
+      {
+        "name": "float",
+        "value": "0 -1px 0 var(--rule), 0 -12px 32px -20px rgb(15 23 42 / 0.28)",
+        "dark": "0 -1px 0 var(--rule)",
+        "purpose": "Phone tab bar."
+      },
+      {
+        "name": "sheet",
+        "value": "0 -12px 40px -12px rgb(15 23 42 / 0.35)",
+        "purpose": "Bottom sheets on phones."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 60px -20px rgb(15 23 42 / 0.45)",
+        "purpose": "Centred dialogs from 640px, with a 1px ink/10 ring."
+      },
+      {
+        "name": "add-glow",
+        "value": "0 10px 24px -8px color-mix(in oklab, var(--primary), transparent 35%)",
+        "purpose": "Raised tab-bar Add button only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sheet-in",
+        "value": "200ms slide-in-from-bottom",
+        "purpose": "Phone bottom sheets."
+      },
+      {
+        "name": "dialog-in",
+        "value": "150ms fade + zoom-in-95",
+        "purpose": "Centred dialogs from 640px."
+      },
+      {
+        "name": "fresh-row",
+        "value": "2.2s ease-out, accent tint holding to 35% then fading",
+        "purpose": "The transaction just saved flashes once in its list."
+      },
+      {
+        "name": "charts",
+        "value": "none (isAnimationActive=false)",
+        "purpose": "Charts never animate."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "durations forced to 0.01ms",
+        "purpose": "prefers-reduced-motion: reduce."
+      },
+      {
+        "name": "sentence-in",
+        "value": "300ms fade + slide-in-from-bottom-1 (motion-safe)",
+        "purpose": "The landing sentence re-enters when the month changes."
+      },
+      {
+        "name": "total-tween",
+        "value": "420ms exponential ease-out via requestAnimationFrame; instant under reduced motion",
+        "purpose": "Account sum total when an account is left out or put back."
+      },
+      {
+        "name": "station-hop",
+        "value": "200ms per station, linear line draw; all at once under reduced motion",
+        "purpose": "One-purchase stations light in turn after Save."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Sidebar replaces top bar and tab bar."
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "purpose": "Dashboard and Insights go two columns."
+      },
+      {
+        "name": "2xl",
+        "value": "1536px",
+        "purpose": "Management grids widen."
+      },
+      {
+        "name": "content-max",
+        "value": "1920px"
+      },
+      {
+        "name": "public-frame",
+        "value": "1680px",
+        "purpose": "Max width of the landing header, sections and footer."
+      }
+    ],
+    "appearance": {
+      "attributes": {
+        "mode": "class=\"dark\" (light | dark | system)",
+        "accent": "data-accent = green|blue|red|purple|brown|grey|custom (+ inline --brand, --brand-contrast, --brand-dark, --brand-dark-contrast)",
+        "corners": "data-corners = sharp 0.3rem | soft 0.75rem | round 0.95rem",
+        "density": "data-density = comfortable 0.25rem | compact 0.2125rem",
+        "font": "data-font = standard (Manrope) | legible (Atkinson Hyperlegible Next)"
+      },
+      "defaults": {
+        "mode": "system",
+        "accent": "green",
+        "corners": "soft",
+        "density": "comfortable",
+        "font": "standard"
+      },
+      "storage": "localStorage spendio:appearance, inline pre-paint script, and the API preference 'appearance'"
+    },
+    "publicPages": {
+      "demoFlag": "NEXT_PUBLIC_DEMO_ENABLED === \"true\": TryDemoButton reads \"Try the demo\" and the outline partner is Create account; otherwise TryDemoButton renders a Create account link and the partner is Sign in; the auth DemoRow renders only when on.",
+      "heatGridShades": [
+        0,
+        8,
+        20,
+        66,
+        90
+      ],
+      "heatGridText": "text-foreground on shades 1-2, text-card on shades 3-4",
+      "authSplit": {
+        "from": "1024px",
+        "form": "44% on bg-card, form capped at 400px",
+        "evidence": "bg-background, centred, max 680px"
+      },
+      "sampleData": "src/lib/sample-year.ts (deterministic sample year 2026)"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action on a view, filled with the user's accent.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save transaction</button>",
+      "css": ".ds-btn { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; padding:0 16px; border:1px solid transparent; border-radius:1.05rem; font-size:0.875rem; font-weight:600; cursor:pointer; transition:background-color .15s, transform .15s, box-shadow .15s; } .ds-btn-primary { background:var(--primary,#15803d); color:var(--primary-foreground,#fff); } .ds-btn-primary:hover { background:color-mix(in oklab, var(--primary,#15803d), black 10%); } .ds-btn-primary:active { background:color-mix(in oklab, var(--primary,#15803d), black 16%); transform:translateY(1px); } .ds-btn:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--primary,#15803d) 35%, transparent); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions beside a primary one.",
+      "html": "<button class=\"ds-btn-o\">Cancel</button>",
+      "css": ".ds-btn-o { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); height:44px; padding:0 16px; border-radius:1.05rem; border:1px solid var(--input,#d0d7e1); background:var(--card,#fff); color:var(--foreground,#0f172a); font-size:0.875rem; font-weight:600; cursor:pointer; } .ds-btn-o:hover { background:var(--muted,#f4f5f7); } .ds-btn-o:active { transform:translateY(1px); } .ds-btn-o:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--primary,#15803d) 35%, transparent); }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Filled field that turns white with an accent ring on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Description\" />",
+      "css": ".ds-input { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); box-sizing:border-box; width:100%; height:48px; padding:4px 14px; border-radius:1.05rem; border:1px solid transparent; background:var(--secondary,#f3f4f5); color:var(--foreground,#0f172a); font-size:1rem; caret-color:var(--primary,#15803d); outline:none; transition:background-color .15s, border-color .15s, box-shadow .15s; } .ds-input::placeholder { color:var(--muted-foreground,#5b6577); } .ds-input:hover { border-color:var(--input,#d0d7e1); } .ds-input:focus-visible { background:var(--card,#fff); border-color:var(--primary,#15803d); box-shadow:0 0 0 3px color-mix(in oklab, var(--primary,#15803d) 25%, transparent); }"
+    },
+    {
+      "name": "Balance Card",
+      "kind": "card",
+      "refersTo": "balance-card",
+      "description": "Signature hero: the one large figure, with income and spending below a hairline.",
+      "html": "<section class=\"ds-balance\"><p class=\"ds-cap\">Total balance</p><p class=\"ds-big\">Rp 61.847.340</p><dl class=\"ds-flow\"><div><dt>Income</dt><dd class=\"ds-in\">+Rp 18.625.000</dd></div><div class=\"ds-out\"><dt>Spending</dt><dd>−Rp 15.209.690</dd></div></dl></section>",
+      "css": ".ds-balance { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); background:var(--card,#fff); color:var(--foreground,#0f172a); border-radius:1.65rem; padding:20px; box-shadow:var(--card-shadow, 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px -14px rgb(15 23 42 / .22)); } .ds-cap { margin:0; font-size:.875rem; font-weight:600; color:var(--muted-foreground,#5b6577); } .ds-big { margin:4px 0 0; font-size:2.75rem; line-height:1.1; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; } .ds-flow { display:grid; grid-template-columns:1fr 1fr; margin:20px 0 0; padding-top:16px; border-top:1px solid var(--border,#e4e8ee); } .ds-flow dt { font-size:.8125rem; font-weight:600; color:var(--muted-foreground,#5b6577); } .ds-flow dd { margin:2px 0 0; font-size:1.0625rem; font-weight:700; font-variant-numeric:tabular-nums; } .ds-in { color:var(--income,#147a3a); } .ds-out { border-left:1px solid var(--border,#e4e8ee); padding-left:16px; }"
+    },
+    {
+      "name": "Transaction Row",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "List card row: tinted icon tile, comma-joined metadata, ink amount with a true minus.",
+      "html": "<ul class=\"ds-list\"><li class=\"ds-row\"><span class=\"ds-tile\">M</span><span class=\"ds-txt\"><span class=\"ds-t\">Hokben</span><span class=\"ds-m\">Makan di Luar, BCA, Yesterday</span></span><span class=\"ds-amt\">−Rp 110.000</span></li><li class=\"ds-row\"><span class=\"ds-tile ds-tile-in\">G</span><span class=\"ds-txt\"><span class=\"ds-t\">Gaji</span><span class=\"ds-m\">Income, BCA, 1 Des</span></span><span class=\"ds-amt ds-in\">+Rp 12.000.000</span></li></ul>",
+      "css": ".ds-list { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); list-style:none; margin:0; padding:0; background:var(--card,#fff); border-radius:1.35rem; overflow:hidden; box-shadow:var(--card-shadow, 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px -14px rgb(15 23 42 / .22)); } .ds-row { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border,#e4e8ee); cursor:pointer; } .ds-row:last-child { border-bottom:0; } .ds-row:hover { background:var(--muted,#f4f5f7); } .ds-tile { display:flex; width:40px; height:40px; align-items:center; justify-content:center; border-radius:1.05rem; background:color-mix(in oklab, #ea580c 14%, var(--card,#fff)); color:#c2410c; font-weight:800; } .ds-tile-in { background:color-mix(in oklab, var(--income,#147a3a) 12%, var(--card,#fff)); color:var(--income,#147a3a); } .ds-txt { display:flex; flex-direction:column; min-width:0; flex:1; } .ds-t { font-size:.9375rem; font-weight:600; color:var(--foreground,#0f172a); } .ds-m { font-size:.8125rem; color:var(--muted-foreground,#5b6577); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .ds-amt { font-size:.9375rem; font-weight:700; font-variant-numeric:tabular-nums; color:var(--foreground,#0f172a); } .ds-in { color:var(--income,#147a3a); }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Desktop sidebar link; the active item takes the accent tint.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-i ds-nav-on\" aria-current=\"page\" href=\"#\">Home</a><a class=\"ds-nav-i\" href=\"#\">Transactions</a><a class=\"ds-nav-i\" href=\"#\">Insights</a></nav>",
+      "css": ".ds-nav { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:flex; flex-direction:column; gap:2px; width:15rem; padding:8px 12px; background:var(--sidebar,#fff); } .ds-nav-i { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:1.05rem; font-size:.875rem; font-weight:600; color:var(--muted-foreground,#5b6577); text-decoration:none; transition:background-color .15s, color .15s; } .ds-nav-i:hover { background:var(--muted,#f4f5f7); color:var(--foreground,#0f172a); } .ds-nav-i:focus-visible { outline:2px solid var(--primary,#15803d); outline-offset:2px; } .ds-nav-on, .ds-nav-on:hover { background:var(--accent,#eaf4ee); color:var(--accent-foreground,#14663a); font-weight:700; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar-add",
+      "description": "Phone bottom navigation with the raised accent Add in the centre.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\">Home</a><a class=\"ds-tab\" href=\"#\">Activity</a><button class=\"ds-add\" aria-label=\"Add transaction\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg></button><a class=\"ds-tab\" href=\"#\">Budgets</a><a class=\"ds-tab\" href=\"#\">More</a></nav>",
+      "css": ".ds-tabs { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:grid; grid-template-columns:repeat(5,1fr); align-items:stretch; height:64px; max-width:28rem; background:var(--card,#fff); box-shadow:var(--float-shadow, 0 -1px 0 #e4e8ee, 0 -12px 32px -20px rgb(15 23 42 / .28)); } .ds-tab { display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--muted-foreground,#5b6577); text-decoration:none; } .ds-tab:focus-visible { outline:2px solid var(--primary,#15803d); outline-offset:-4px; } .ds-tab-on { color:var(--primary,#15803d); } .ds-add { justify-self:center; align-self:center; display:flex; width:56px; height:56px; align-items:center; justify-content:center; border:0; border-radius:1.35rem; transform:translateY(-12px); background:var(--primary,#15803d); color:var(--primary-foreground,#fff); box-shadow:0 10px 24px -8px color-mix(in oklab, var(--primary,#15803d), transparent 35%); cursor:pointer; transition:transform .15s; } .ds-add:active { transform:translateY(-12px) scale(.95); } .ds-add:focus-visible { outline:2px solid var(--primary,#15803d); outline-offset:3px; }"
+    },
+    {
+      "name": "Drill-through Link",
+      "kind": "custom",
+      "description": "Bold ink link with a muted chevron into filtered Transactions; never accent.",
+      "html": "<a class=\"ds-drill\" href=\"#\">Open in Insights <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></a>",
+      "css": ".ds-drill { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; gap:2px; font-size:.875rem; font-weight:700; color:var(--foreground,#0f172a); text-decoration:none; text-underline-offset:4px; border-radius:.6rem; } .ds-drill svg { color:var(--muted-foreground,#5b6577); } .ds-drill:hover { text-decoration:underline; } .ds-drill:focus-visible { outline:none; box-shadow:0 0 0 2px var(--ring,#15803d); } .ds-drill:active { opacity:.8; }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "chip",
+      "description": "Period switches (Monthly / Daily): secondary track, raised white active segment.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-b\" aria-selected=\"true\">Monthly</button><button class=\"ds-seg-b\">Daily</button></div>",
+      "css": ".ds-seg { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:inline-flex; gap:0; height:44px; padding:4px; box-sizing:border-box; border-radius:1.05rem; background:var(--secondary,#f3f4f5); } .ds-seg-b { border:1px solid transparent; background:transparent; padding:0 12px; border-radius:.75rem; font-size:.875rem; font-weight:600; color:color-mix(in oklab, var(--foreground,#0f172a) 60%, transparent); cursor:pointer; } .ds-seg-b:hover { color:var(--foreground,#0f172a); } .ds-seg-b:focus-visible { outline:1px solid var(--ring,#15803d); box-shadow:0 0 0 3px color-mix(in oklab, var(--ring,#15803d) 50%, transparent); } .ds-seg-b[aria-selected=true] { background:var(--card,#fff); color:var(--foreground,#0f172a); box-shadow:var(--card-shadow, 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px -14px rgb(15 23 42 / .22)); }"
+    },
+    {
+      "name": "Month Chip",
+      "kind": "chip",
+      "refersTo": "month-chip",
+      "description": "Landing shortcuts to the last four sample months: aria-pressed buttons, accent tint when selected.",
+      "html": "<div class=\"ds-chips\" role=\"group\" aria-label=\"Recent months\"><button class=\"ds-chip\" aria-pressed=\"false\">Oct</button><button class=\"ds-chip\" aria-pressed=\"false\">Nov</button><button class=\"ds-chip\" aria-pressed=\"true\">Dec</button></div>",
+      "css": ".ds-chips { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:flex; gap:4px; } .ds-chip { min-height:36px; padding:0 12px; border:0; border-radius:9999px; background:transparent; color:var(--muted-foreground,#5b6577); font-size:.8125rem; font-weight:600; cursor:pointer; transition:background-color .15s, color .15s; } .ds-chip:hover { background:var(--card,#fff); color:var(--foreground,#0f172a); } .ds-chip:focus-visible { outline:none; box-shadow:0 0 0 2px var(--ring,#15803d); } .ds-chip:active { background:var(--muted,#f4f5f7); } .ds-chip[aria-pressed=true] { background:var(--accent,#eaf4ee); color:var(--accent-foreground,#14663a); }"
+    },
+    {
+      "name": "Heat Grid Cell",
+      "kind": "custom",
+      "refersTo": "heat-cell",
+      "description": "MonthCalendar day cells: quartile ink() shades [0, 8, 20, 66, 90], card-coloured text on the dark two.",
+      "html": "<div class=\"ds-heat\" role=\"list\"><div class=\"ds-cell ds-s0\" role=\"listitem\"><b>1</b></div><div class=\"ds-cell ds-s1\" role=\"listitem\"><b>2</b><span>83rb</span></div><div class=\"ds-cell ds-s2\" role=\"listitem\"><b>3</b><span>228rb</span></div><div class=\"ds-cell ds-s3\" role=\"listitem\"><b>4</b><span>438rb</span></div><div class=\"ds-cell ds-s4\" role=\"listitem\"><b>5</b><span>2,2jt</span></div></div>",
+      "css": ".ds-heat { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:grid; grid-template-columns:repeat(5,64px); gap:4px; background:var(--card,#fff); padding:16px; } .ds-cell { min-height:44px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; padding:4px 6px; border-radius:.75rem; border:1px solid transparent; font-variant-numeric:tabular-nums; color:var(--foreground,#0f172a); } .ds-cell b { font-size:.75rem; line-height:1; } .ds-cell span { font-size:.6875rem; line-height:1; font-weight:500; } .ds-s0 { background:var(--card,#fff); border-color:var(--border,#e4e8ee); } .ds-s1 { background:color-mix(in oklab, var(--foreground,#0f172a) 8%, var(--card,#fff)); } .ds-s2 { background:color-mix(in oklab, var(--foreground,#0f172a) 20%, var(--card,#fff)); } .ds-s3 { background:color-mix(in oklab, var(--foreground,#0f172a) 66%, var(--card,#fff)); color:var(--card,#fff); } .ds-s4 { background:color-mix(in oklab, var(--foreground,#0f172a) 90%, var(--card,#fff)); color:var(--card,#fff); } .ds-cell:hover, .ds-cell:focus-visible, .ds-cell:active { outline:none; }"
+    },
+    {
+      "name": "Auth Split Shell",
+      "kind": "custom",
+      "refersTo": "auth-form-panel",
+      "description": "From 1024px: the form at 44% on the surface, the sample-month evidence on the paper ground; the 26px evidence sentence sits under the 32px form heading.",
+      "html": "<div class=\"ds-auth\"><div class=\"ds-auth-form\"><h1>Welcome back</h1><p>Pick up where you left off.</p><button class=\"ds-auth-btn\">Sign in</button></div><aside class=\"ds-auth-ev\"><p>Sample figures, December 2026</p><h2>You spent Rp 15.209.690 in December, 76% more than November.</h2></aside></div>",
+      "css": ".ds-auth { font-family: var(--font-ui, Manrope, ui-sans-serif, system-ui, sans-serif); display:flex; min-height:320px; color:var(--foreground,#0f172a); } .ds-auth-form { width:44%; box-sizing:border-box; padding:32px 48px; background:var(--card,#fff); border-right:1px solid var(--border,#e4e8ee); } .ds-auth-form h1 { margin:0; font-size:2rem; font-weight:800; line-height:1.25; letter-spacing:-.025em; } .ds-auth-form p, .ds-auth-ev p { margin:8px 0 0; font-size:.9375rem; color:var(--muted-foreground,#5b6577); } .ds-auth-btn { margin-top:24px; width:100%; height:44px; border:0; border-radius:1.05rem; background:var(--primary,#15803d); color:var(--primary-foreground,#fff); font:inherit; font-weight:600; cursor:pointer; } .ds-auth-btn:hover { background:color-mix(in oklab, var(--primary,#15803d) 90%, #000); } .ds-auth-btn:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--primary,#15803d) 35%, transparent); } .ds-auth-btn:active { background:color-mix(in oklab, var(--primary,#15803d) 84%, #000); transform:translateY(1px); } .ds-auth-ev { flex:1; padding:32px 48px; background:var(--background,#f3f5f8); } .ds-auth-ev h2 { margin:8px 0 0; font-size:1.625rem; font-weight:800; line-height:1.15; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Familiar Money App, Played Straight",
+    "overview": "Spendio looks like the money apps people in Indonesia already trust, and it is built to their standard of craft. One thumb logs a purchase seconds after paying, and the balance reads at a glance. The world is quiet on purpose. The ground is cool near-white, the surfaces are white and lift on a soft shadow, the ink is deep slate, and corners are generously rounded. One accent colour does a small, fixed job. Every number is set in one friendly grotesk, extra-bold and tabular, so money stands out from its labels and lines up in columns.\n\nThe look belongs to the person using it. The accent (six presets or any custom colour), colour mode, corner scale, density and typeface are all Appearance settings. They are stored on the account through the preferences API and applied as attributes on `<html>` before the first paint, so every rule below is written in tokens, never in fixed values. The defaults (green, soft corners, comfortable density, Manrope, system mode) are the canon direction. Dark mode keeps the same structure on deep slate and swaps the shadows for hairlines.\n\nThe visual rejections are the owner's: no generic admin-dashboard template (stat-card grids and charts under a sidebar), nothing gamey or busy, no stiff bank app, and no themed costume.\n\nThe public pages (the landing page, sign in and sign up) are the same world in Persuade mode, not a marketing skin over it. They use the same ground, cards, ink, accent and type. The landing page shows one sample year as Insights would read it back: one sentence the size of a headline, with the app's own cards as the evidence, and sections the visitor can operate. It has no slogan beside a phone mockup and no feature-icon grid. Sign in and sign up are Operate pages, so the form leads and a sample month sits beside it as supporting evidence.",
+    "keyCharacteristics": [
+      "Cool near-white ground (#f3f5f8) with white cards; deep slate (#0b1220) in dark mode.",
+      "One accent, used only for the primary action, the active tab or nav item, and selection.",
+      "Manrope throughout, with extra-bold tabular figures for money; Atkinson Hyperlegible Next as the legible option.",
+      "Income green with \"+\", spending in ink with a true minus (U+2212), red only for overspend and negatives.",
+      "Phones get a bottom tab bar and bottom sheets. Desktop gets a 15rem sidebar and a full-width canvas capped at 1920px.",
+      "Public pages lead with a live sentence about a sample month, prove it with working pieces of the app, and label every sample figure as sample."
+    ],
+    "rules": [
+      {
+        "name": "The Accent Has Three Jobs Rule",
+        "body": "The accent marks the primary action, the active tab or nav item, and selection (as the `bg-accent` tint). It is never used for decoration, a status, a heading or a link into data. The one approved exception is the existing \"See all\" and \"Manage\" links on the phone dashboard's section headers, which stay accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Spends Rule",
+        "body": "Spending is ink with a true minus sign (−Rp 110.000). Income is green with \"+\". Red never means \"money went out\"; it means overspent, negative, or an error.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tokens Not Values Rule",
+        "body": "Because each person sets their own appearance, colours are always referenced through tokens (`--primary`, `--accent`, `--income`, `ink()`). A literal hex in a component would break someone's theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every money figure carries `tabular-nums` or `data-money`, so amounts line up in columns everywhere.",
+        "section": "typography"
+      },
+      {
+        "name": "The Comma Rule",
+        "body": "Metadata runs are joined with commas (\"Makan di Luar, BCA, Yesterday\"). Middle-dot separators are not used.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Content has one level: the white card on the paper ground. Inside a card, separation comes from rules and tints, never from another shadowed card. The transactions detail panel is flat in the same way.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reference the accent only through `--primary` and `--accent` (the tint), and only for the primary action, the active tab or nav item, and selection.",
+      "Do write spending as ink with U+2212 (\"−Rp 26.000\"), and income as green (`--income`) with \"+\".",
+      "Do set every money figure in Manrope with `tabular-nums`, at 700 in rows and 800 for headline figures.",
+      "Do make drill-through links bold ink with a muted chevron, linking to /transactions with the same filters.",
+      "Do leave transfers (uncategorised pairs with \" → \" or \" ← \" in the description) out of every total, keep them in the rows, and say how many rows are transfers.",
+      "Do compare a running period using only its days so far against the same days of the previous window.",
+      "Do draw charts with `ink()` steps, with animation off and the y-axis from `niceAxis`.",
+      "Do keep one level of lift: white cards with the card shadow on the paper ground, and hairlines inside.",
+      "Do use bottom sheets and the tab bar on phones, and the 15rem sidebar with a full-width canvas capped at 1920px on desktop.",
+      "Do label every sample figure on the public pages as sample, in visible text (\"sample figures\", \"Sample figures, December 2026\", the \"Sample figures\" pill) and in the accessible name of every card or group that shows one.",
+      "Do open the landing page on the live month sentence, re-derived from the sample year whenever the month changes.",
+      "Do keep public sections inside the 1680px frame, and alternate their layouts so no two neighbours share an arrangement.",
+      "Do show paylater beside the balance as what is still to pay, never subtracted from it.",
+      "Do let the form lead on the auth pages. The evidence sentence (1.625rem) stays smaller than the form heading (2rem).",
+      "Do route the public primary action through `TryDemoButton`, and swap its outline partner so no label appears twice when the demo is off."
+    ],
+    "donts": [
+      "Don't use the accent for links into data, headings, statuses, badges or decoration. The only exception is the phone dashboard's existing \"See all\" and \"Manage\".",
+      "Don't colour spending red. Keep red (`--destructive`) for overspend, negative balances and errors.",
+      "Don't join metadata with middle dots. Use commas.",
+      "Don't nest shadowed cards inside cards or panels.",
+      "Don't hard-code colours, radii or spacing that the Appearance settings control.",
+      "Don't cap the desktop content at a narrow width such as max-w-6xl, or put the desktop dashboard in one centred column.",
+      "Don't change the approved phone layout.",
+      "Don't build stat-card grids under a sidebar, or anything gamey, busy or stiff like a bank app.",
+      "Don't put a slogan beside a phone mockup, or a feature-icon grid, on the public pages. Don't invent user counts, ratings, partners or certifications, and don't imply a bank connection.",
+      "Don't let the appearance preview write to `<html>`, localStorage or the API.",
+      "Don't give the auth compact panel's inner card its own fill or shadow."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "f501212387b47fdc0552fe222ce50465f81ed92d725ffdc6be4be034523d813b"
+  }
+}
