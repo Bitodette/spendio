@@ -316,6 +316,12 @@ Friendly, solid and thumb-sized: 44px tall on phones and 40px from 640px, xl cor
 ### Inputs
 Filled, not boxed: a Secondary fill with a transparent border, 48px tall on phones and 44px from 640px, xl corners. On hover the border turns Rule Strong. On focus the field turns to the surface colour, takes an accent border, and shows a 3px accent ring at 25%. The caret is the accent. Invalid fields get a danger border and a ring.
 
+### Choice chips and the category picker
+A form's one-tap choices (the account, the category) are choice chips: pills at least 44px tall on phones and 40px from 640px, a Rule border on the surface, and a colour dot when the thing has a colour; the chosen one takes the accent tint and an accent border, with `aria-pressed`. Categories are picked in two steps. The first row holds only top-level categories, and a chevron marks those with subcategories. Choosing one opens a Secondary-tinted row beneath, labelled "In {Parent} (optional)", with its subcategories; the parent stays a valid choice on its own. The chosen chip then reads "Parent › Subcategory" (a chevron icon, not a glyph). A second tap on the chosen subcategory steps back to the parent, and a second tap on the chosen parent clears it. A subcategory chip shows a dot only for its own colour.
+
+### Category dropdowns
+Where a category is picked from a select (budgets, recurring, the transaction filters), each top-level category is a semibold option with its dot, and its subcategories follow it, indented one step and in regular weight, with ", in {Parent}" for screen readers. The trigger shows a chosen subcategory as "Parent › Subcategory"; where the trigger is narrow (the transactions toolbar below 1280px) it names the subcategory alone. A long select value ends in an ellipsis and never pushes the chevron out.
+
 ### Cards
 White surface, 2xl corners, the card shadow, and 1rem padding. List cards hold rows separated by Rule hairlines. The title usually sits above the card in a section header (Title type, plus an optional link on the right).
 
@@ -401,6 +407,7 @@ The heading and sub, then error, fields, the full-width primary submit (its labe
 - **Do** keep public sections inside the 1680px frame, and alternate their layouts so no two neighbours share an arrangement.
 - **Do** show paylater beside the balance as what is still to pay, never subtracted from it.
 - **Do** treat recurring rules as bills: nothing is recorded until the person taps Pay (Receive for income) and confirms the amount, account and date. Each payment offers Undo.
+- **Do** show a subcategory with its parent wherever one is picked or shown as chosen ("Makanan › Kopi & Jajan"), never as a flat list of equal chips or options.
 - **Do** show Recurring as a bills ledger (Due now, Coming up, Paused and paid off) with one Pay per row and every other action in the row's detail sheet, not as a card grid.
 - **Do** let the form lead on the auth pages. The evidence sentence (1.625rem) stays smaller than the form heading (2rem).
 - **Do** route the public primary action through `TryDemoButton`, and swap its outline partner so no label appears twice when the demo is off.

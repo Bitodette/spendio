@@ -12,7 +12,8 @@ import { ErrorNotice } from '@/components/ui/error-notice'
 import { FieldError } from '@/components/ui/field-error'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { CategoryOptions, categoryValue } from '@/components/forms/category-options'
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useZodForm } from '@/lib/forms'
 import { cn, formatCurrency } from '@/lib/utils'
 import type { CategoryRow } from '@/lib/api/categories'
@@ -118,20 +119,12 @@ export function BudgetFormDialog({
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger id="budget-category" className="w-full" aria-invalid={Boolean(errors.categoryId)}>
-                      <SelectValue placeholder="Select expense category" />
+                      <SelectValue placeholder="Select expense category">
+                        {categoryValue(categories, field.value)}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent position="popper" sideOffset={4}>
-                      {categories.map(cat => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          <span className="flex items-center gap-2">
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: cat.color || '#6366f1' }}
-                            />
-                            {cat.name}
-                          </span>
-                        </SelectItem>
-                      ))}
+                      <CategoryOptions categories={categories} />
                     </SelectContent>
                   </Select>
                 )}

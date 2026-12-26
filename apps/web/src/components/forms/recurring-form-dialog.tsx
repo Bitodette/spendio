@@ -13,6 +13,7 @@ import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
+import { CategoryOptions, categoryValue } from '@/components/forms/category-options'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useZodForm } from '@/lib/forms'
@@ -101,7 +102,7 @@ export function RecurringFormDialog({
     if (open) reset(toFormValues(item, defaultAccountId))
   }, [open, item, defaultAccountId, reset])
 
-  const filteredCategories = categories.filter(c => c.type === type && c.parent_id === null)
+  const filteredCategories = categories.filter(c => c.type === type)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -193,11 +194,13 @@ export function RecurringFormDialog({
                       onValueChange={value => field.onChange(value === 'none' ? null : value)}
                     >
                       <SelectTrigger id="recurring-category" className="w-full">
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder="Select category">
+                          {categoryValue(filteredCategories, field.value)}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent position="popper" sideOffset={4}>
                         <SelectItem value="none">No category</SelectItem>
-                        {filteredCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                        <CategoryOptions categories={filteredCategories} />
                       </SelectContent>
                     </Select>
                   )}

@@ -5,6 +5,8 @@ import { Controller } from 'react-hook-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { createTransactionSchema, type CreateTransactionInput } from '@spendio/shared'
+import { CategoryChips } from '@/components/forms/category-chips'
+import { ChoiceChip } from '@/components/forms/choice-chip'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogForm, DialogHeader, DialogTitle,
@@ -17,7 +19,6 @@ import { MoneyInput } from '@/components/ui/money-input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 import { useZodForm } from '@/lib/forms'
-import { cn } from '@/lib/utils'
 import { invalidateTransactionQueries } from '@/lib/query-invalidation'
 import { markSavedTransaction } from '@/lib/last-saved'
 import {
@@ -80,9 +81,7 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
     if (open) reset(toFormValues(editing, defaultAccountId))
   }, [open, editing, defaultAccountId, reset])
 
-  const parents = categories.filter(c => c.type === type && c.parent_id === null)
-  const children = categories.filter(c => c.type === type && c.parent_id !== null)
-  const orphanChildren = children.filter(c => !parents.some(parent => parent.id === c.parent_id))
+  const typeCategories = categories.filter(c => c.type === type)
 
   const saveMutation = useMutation({
     mutationFn: async (payload: CreateTransactionInput) => {
@@ -176,9 +175,9 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
                 render={({ field }) => (
                   <div role="group" aria-labelledby="account-label" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
                     {accounts.map(a => (
-                      <Chip key={a.id} selected={field.value === a.id} onSelect={() => field.onChange(a.id)}>
+                      <ChoiceChip key={a.id} selected={field.value === a.id} onSelect={() => field.onChange(a.id)}>
                         {a.name}
-                      </Chip>
+                      </ChoiceChip>
                     ))}
                   </div>
                 )}
@@ -192,21 +191,12 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
                 control={control}
                 name="categoryId"
                 render={({ field }) => (
-                  <div role="group" aria-labelledby="category-label" className="flex flex-wrap gap-2">
-                    {[...parents.flatMap(parent => [parent, ...children.filter(child => child.parent_id === parent.id)]), ...orphanChildren].map(category => (
-                      <Chip
-                        key={category.id}
-                        selected={field.value === category.id}
-                        onSelect={() => field.onChange(field.value === category.id ? null : category.id)}
-                        color={category.color ?? parents.find(p => p.id === category.parent_id)?.color ?? null}
-                      >
-                        {category.name}
-                      </Chip>
-                    ))}
-                    <Chip selected={field.value === null} onSelect={() => field.onChange(null)} muted>
-                      Uncategorized
-                    </Chip>
-                  </div>
+                  <CategoryChips
+                    categories={typeCategories}
+                    value={field.value}
+                    onChange={field.onChange}
+                    labelledBy="category-label"
+                  />
                 )}
               />
             </div>
@@ -259,34 +249,5 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
         </DialogForm>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** A one-tap choice; only one in its group is pressed at a time. */
-function Chip({
-  selected, onSelect, color, muted, children,
-}: {
-  selected: boolean
-  onSelect: () => void
-  color?: string | null
-  muted?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      className={cn(
-        'inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-10',
-        selected
-          ? 'border-primary bg-accent text-accent-foreground'
-          : 'border-border bg-card text-foreground hover:bg-muted',
-        muted && !selected && 'text-muted-foreground',
-      )}
-    >
-      {color && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
-      {children}
-    </button>
   )
 }

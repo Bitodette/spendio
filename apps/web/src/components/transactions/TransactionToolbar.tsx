@@ -3,9 +3,10 @@
 import { ArrowUpDown, Check, ListTree, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CategoryOptions, categoryValue } from '@/components/forms/category-options'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CustomWindowChip } from '@/components/transactions/TransactionFiltersBar'
-import { RANGE_LABELS, hasSubcategories, orderCategories } from '@/components/transactions/filter-labels'
+import { RANGE_LABELS, hasSubcategories } from '@/components/transactions/filter-labels'
 import { SORT_OPTIONS, sortValue, type TransactionSort } from '@/components/transactions/sort'
 import {
   EMPTY_FILTERS, hasCustomWindow, type AccountOption, type TransactionFilters, type TransactionSummary,
@@ -49,7 +50,6 @@ export function TransactionToolbar({
   filters, searchValue, onSearchChange, onChange, accounts, categories, hasActiveFilters, onClearFilters,
   searchRef, summary, sort, onSortChange, status,
 }: Props) {
-  const orderedCategories = orderCategories(categories)
   const income = summary?.income ?? 0
   const expense = summary?.expense ?? 0
   const net = summary?.net ?? 0
@@ -140,22 +140,17 @@ export function TransactionToolbar({
           onValueChange={value => onChange({ categoryId: value === 'all' ? '' : value, withSubcategories: false })}
         >
           <SelectTrigger
-            className={cn('w-36 xl:w-40', filters.categoryId && 'border-input bg-card font-semibold')}
+            // From xl it grows to fit "Parent › Subcategory" and the search field gives way; narrower, it names the subcategory alone.
+            className={cn('w-36 xl:w-fit xl:min-w-40 xl:max-w-64', filters.categoryId && 'border-input bg-card font-semibold')}
             aria-label="Category"
           >
-            <SelectValue placeholder="All categories" />
+            <SelectValue placeholder="All categories">
+              {categoryValue(categories, filters.categoryId, { dots: false, parentClassName: 'max-xl:hidden' })}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All categories</SelectItem>
-            {orderedCategories.map(category => (
-              <SelectItem
-                key={category.id}
-                value={category.id}
-                className={category.parent_id ? 'pl-8' : undefined}
-              >
-                {category.name}
-              </SelectItem>
-            ))}
+            <CategoryOptions categories={categories} dots={false} />
           </SelectContent>
         </Select>
 

@@ -53,6 +53,8 @@ function SelectTrigger({
         "data-[size=default]:h-12 data-[size=sm]:h-10 sm:data-[size=default]:h-11 sm:data-[size=sm]:h-9",
                 "dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        // Radix drops a className on Value, so the trigger styles it: it shrinks, and a long value ends in an ellipsis.
+        "*:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate",
         className
       )}
       {...props}
