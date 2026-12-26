@@ -17,6 +17,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Node's types follow the runtime: Node 22 in .nvmrc and the API
+      # Dockerfile. A newer major would type-check APIs that Node 22 lacks.
+      # Raise this together with the runtime.
+      - dependency-name: "@types/node"
+        versions: [">=23"]
 
   - package-ecosystem: docker
     directory: /apps/api
