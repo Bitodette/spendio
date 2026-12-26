@@ -13,6 +13,7 @@
     "db:migrate:deploy": "node dist/db/migrate.js",
     "db:check": "drizzle-kit check",
     "db:seed": "tsx src/db/seed.ts",
+    "db:seed:demo": "tsx src/db/seed-demo.ts",
     "db:studio": "drizzle-kit studio",
     "test:unit": "vitest run"
   },
