@@ -9,9 +9,11 @@ import { preferencesRouter } from './modules/preferences/routes.js'
 import { transactionsRouter } from './modules/transactions/routes.js'
 import { transfersRouter } from './modules/transfers/routes.js'
 import { dashboardRouter } from './modules/dashboard/routes.js'
+import { insightsRouter } from './modules/insights/routes.js'
 import { budgetsRouter } from './modules/budgets/routes.js'
 import { recurringRouter } from './modules/recurring/routes.js'
 import { savingsRouter } from './modules/savings/routes.js'
+import { demoRouter } from './modules/demo/routes.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 export function createApp() {
@@ -44,9 +46,11 @@ export function createApp() {
   app.use('/api/v1/transactions', transactionsRouter)
   app.use('/api/v1/transfers', transfersRouter)
   app.use('/api/v1/dashboard', dashboardRouter)
+  app.use('/api/v1/insights', insightsRouter)
   app.use('/api/v1/budgets', budgetsRouter)
   app.use('/api/v1/recurring', recurringRouter)
   app.use('/api/v1/savings-goals', savingsRouter)
+  app.use('/api/v1/demo', demoRouter)
 
   app.use((_req, res) => {
     res.status(404).json({

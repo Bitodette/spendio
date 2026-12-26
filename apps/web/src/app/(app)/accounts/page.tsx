@@ -173,9 +173,9 @@ export default function AccountsPage() {
           <div className="mb-2 h-3 w-24 animate-pulse rounded bg-muted" />
           <div className="h-10 w-56 animate-pulse rounded bg-muted" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {[1, 2, 3].map(item => (
-            <div key={item} className="rounded-xl border border-border bg-card p-4">
+            <div key={item} className="rounded-2xl bg-card shadow-card p-4">
               <div className="mb-5 flex items-center gap-3">
                 <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />
                 <div className="space-y-1.5">
@@ -203,14 +203,14 @@ export default function AccountsPage() {
   const totalBalance = accounts.reduce((sum, account) => sum + Number(account.balance || 0), 0)
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-foreground">Accounts</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Manage bank accounts, e-wallets, and cash</p>
+    <div className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+        <div className="contents">
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Accounts</h1>
+          <p className="col-span-2 row-start-2 text-sm text-muted-foreground">Manage bank accounts, e-wallets, and cash</p>
         </div>
-        <Button onClick={openAddDialog} className="h-10 gap-2">
-          <Plus className="h-4 w-4" /> Add account
+        <Button onClick={openAddDialog} className="col-start-2 row-start-1 shrink-0">
+          <Plus /> Add account
         </Button>
       </div>
 
@@ -240,7 +240,7 @@ export default function AccountsPage() {
       {notice && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400"
+          className="flex items-center gap-2 rounded-lg border border-income/25 bg-income-soft px-3 py-2 text-xs font-medium text-income"
         >
           <Check className="h-4 w-4 shrink-0" />
           {notice}
@@ -248,17 +248,17 @@ export default function AccountsPage() {
       )}
 
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Total balance</p>
+        <p className="mb-1 text-sm text-muted-foreground">Total balance</p>
         <p className={cn(
           'font-heading text-4xl font-bold tracking-tight',
-          totalBalance < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground',
+          totalBalance < 0 ? 'text-destructive' : 'text-foreground',
         )}>
           {formatCurrency(totalBalance)}
         </p>
       </div>
 
       {accounts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl bg-card shadow-card px-6 py-16 text-center">
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
             <Wallet className="h-5 w-5 text-muted-foreground" />
           </div>
@@ -274,7 +274,7 @@ export default function AccountsPage() {
         <section>
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your accounts</h2>
+              <h2 className="text-base font-semibold text-foreground">Your accounts</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 {accounts.length > 1
                   ? 'Drag the handle to change the order.'
@@ -296,7 +296,7 @@ export default function AccountsPage() {
               items={accounts.map(account => account.id)}
               strategy={rectSortingStrategy}
             >
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {accounts.map(account => (
                   <AccountCard
                     key={account.id}
@@ -340,7 +340,7 @@ function AccountCard({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'relative rounded-xl border border-border bg-card p-4 transition-shadow',
+        'relative rounded-2xl bg-card shadow-card p-4 transition-shadow',
         isDragging && 'z-10 border-primary/30 opacity-80 shadow-lg',
       )}
     >
@@ -384,7 +384,7 @@ function AccountCard({
             type="button"
             aria-label={`Delete ${account.name}`}
             onClick={() => setConfirmingDelete(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 lg:h-8 lg:w-8"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive lg:h-8 lg:w-8"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -393,7 +393,7 @@ function AccountCard({
 
       <p className={cn(
         'mt-5 font-heading text-2xl font-bold tabular-nums',
-        account.balance < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground',
+        account.balance < 0 ? 'text-destructive' : 'text-foreground',
       )}>
         {formatCurrency(account.balance)}
       </p>

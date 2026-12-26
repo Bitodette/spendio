@@ -1,66 +1,48 @@
+/** Placeholder in the dashboard's own shape, so nothing jumps when data arrives. */
 export function DashboardSkeleton() {
+  const bar = 'animate-pulse rounded-md bg-muted'
   return (
-    <div className="space-y-8">
-      <div className="space-y-1">
-        <div className="h-10 w-48 rounded-lg bg-muted animate-pulse" />
-        <div className="h-5 w-56 rounded bg-muted animate-pulse" />
-      </div>
-
-      <div>
-        <div className="mb-2 h-3 w-24 rounded bg-muted animate-pulse" />
-        <div className="h-10 w-56 rounded bg-muted animate-pulse" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
-        {[1, 2, 3].map(i => (
-          <div key={i} className="bg-card p-3 sm:p-5">
-            <div className="mb-2 h-3 w-16 rounded bg-muted animate-pulse" />
-            <div className="h-6 w-28 rounded bg-muted animate-pulse sm:h-8" />
-            <div className="mt-2 h-3 w-36 rounded bg-muted animate-pulse" />
+    <div className="space-y-6 lg:space-y-8" aria-busy="true" aria-label="Loading your dashboard">
+      <div className="space-y-6 xl:grid xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:items-start xl:gap-8 xl:space-y-0">
+        <div className="space-y-4">
+          <div className="rounded-3xl bg-card p-5 shadow-card sm:p-6">
+            <div className={`h-4 w-24 ${bar}`} />
+            <div className={`mt-3 h-10 w-56 ${bar}`} />
+            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-border pt-4">
+              <div className="space-y-2"><div className={`h-3.5 w-16 ${bar}`} /><div className={`h-5 w-28 ${bar}`} /></div>
+              <div className="space-y-2"><div className={`h-3.5 w-16 ${bar}`} /><div className={`h-5 w-28 ${bar}`} /></div>
+            </div>
+            <div className={`mt-4 h-3.5 w-40 ${bar}`} />
           </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <div className="col-span-2 h-10 rounded-lg border border-border bg-card animate-pulse sm:col-span-1" />
-        <div className="h-10 rounded-lg border border-border bg-card animate-pulse" />
-        <div className="h-10 rounded-lg border border-border bg-card animate-pulse" />
-      </div>
-
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <div className="h-3 w-20 rounded bg-muted animate-pulse" />
-          <div className="h-5 w-16 rounded bg-muted animate-pulse" />
-        </div>
-        <div className="flex gap-2">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-[68px] flex-1 rounded-xl border border-border bg-card animate-pulse" />
-          ))}
-        </div>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-5">
-        <div className="md:col-span-2 rounded-xl border border-border bg-card p-5">
-          <div className="h-4 w-36 rounded bg-muted animate-pulse" />
-          <div className="mt-5 space-y-4">
-            {[1, 2, 3, 4, 5].map(i => (
-              <div key={i}>
-                <div className="h-3 w-32 rounded bg-muted animate-pulse" />
-                <div className="mt-2 h-1 w-full rounded-full bg-muted animate-pulse" />
-              </div>
-            ))}
+          <div className="grid grid-cols-4 gap-2.5">
+            {[0, 1, 2, 3].map(i => <div key={i} className="h-[4.75rem] animate-pulse rounded-2xl bg-card shadow-card" />)}
+          </div>
+          <div>
+            <div className={`mb-3 ml-1 h-5 w-44 ${bar}`} />
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card">
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className="flex min-h-16 items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
+                  <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted" />
+                  <div className="flex-1 space-y-2">
+                    <div className={`h-3.5 w-32 ${bar}`} />
+                    <div className={`h-3 w-24 ${bar}`} />
+                  </div>
+                  <div className={`h-4 w-20 ${bar}`} />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-        <div className="md:col-span-3 rounded-xl border border-border bg-card p-5">
-          <div className="h-4 w-28 rounded bg-muted animate-pulse" />
-          <div className="mt-5 h-8 w-40 rounded bg-muted animate-pulse" />
-          <div className="mt-4 h-[220px] rounded-lg bg-muted animate-pulse" />
+        <div className="space-y-6">
+          <div>
+            <div className={`mb-3 ml-1 h-5 w-24 ${bar}`} />
+            <div className="h-36 animate-pulse rounded-2xl bg-card shadow-card" />
+          </div>
+          <div>
+            <div className={`mb-3 ml-1 h-5 w-24 ${bar}`} />
+            <div className="h-28 animate-pulse rounded-2xl bg-card shadow-card" />
+          </div>
         </div>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-5">
-        <div className="h-4 w-40 rounded bg-muted animate-pulse" />
-        <div className="mt-4 h-40 rounded-lg bg-muted animate-pulse" />
       </div>
     </div>
   )

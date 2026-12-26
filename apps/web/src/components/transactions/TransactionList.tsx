@@ -1,16 +1,17 @@
 'use client'
 
-import { format, isToday, isYesterday, parseISO } from 'date-fns'
-import { id as idLocale } from 'date-fns/locale'
-import {
-  ArrowDownLeft, ArrowUpRight, Calendar, ChevronRight, Plus, Search,
-} from 'lucide-react'
+import { Calendar, ChevronRight, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CategoryGlyph } from '@/components/category-glyph'
+import { dayLabel, groupByDay, netOf } from '@/components/transactions/day-groups'
+import { useLastSavedTransaction } from '@/lib/last-saved'
 import { cn, formatCurrency } from '@/lib/utils'
 import type { Transaction } from '@/lib/api/transactions'
 
 interface Props {
   transactions: Transaction[]
+  /** Used for each row's icon colour; rows fall back to a neutral tile. */
+  categories?: Array<{ id: string; color?: string | null }>
   onAdd: () => void
   onInspect: (tx: Transaction) => void
   addDisabled?: boolean
@@ -18,117 +19,110 @@ interface Props {
   onClearFilters: () => void
 }
 
-function dayLabel(date: string): string {
-  const parsed = parseISO(date)
-  if (isToday(parsed)) return 'Today'
-  if (isYesterday(parsed)) return 'Yesterday'
-  return format(parsed, 'EEEE, d MMM yyyy', { locale: idLocale })
-}
-
-function groupByDay(transactions: Transaction[]): Array<[string, Transaction[]]> {
-  const groups = new Map<string, Transaction[]>()
-  for (const transaction of transactions) {
-    const day = groups.get(transaction.date)
-    if (day) day.push(transaction)
-    else groups.set(transaction.date, [transaction])
-  }
-  return Array.from(groups.entries())
+/** No transactions at all, or none matching the filters. Shared by the phone list and the desktop table. */
+export function TransactionsEmptyState({
+  hasFilters, onAdd, addDisabled, onClearFilters,
+}: Pick<Props, 'hasFilters' | 'onAdd' | 'addDisabled' | 'onClearFilters'>) {
+  const Icon = hasFilters ? Search : Calendar
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+        <Icon className="size-5" />
+      </div>
+      <p className="text-[0.9375rem] font-bold text-foreground">
+        {hasFilters ? 'No matching transactions' : 'No transactions yet'}
+      </p>
+      <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+        {hasFilters
+          ? 'Try a different search, date range, or filter.'
+          : 'Add your first transaction to start tracking your money.'}
+      </p>
+      {hasFilters ? (
+        <Button variant="outline" className="mt-5" onClick={onClearFilters}>
+          Clear filters
+        </Button>
+      ) : (
+        <Button onClick={onAdd} className="mt-5" disabled={addDisabled}>
+          <Plus /> Add transaction
+        </Button>
+      )}
+    </div>
+  )
 }
 
 export function TransactionList({
-  transactions, onAdd, onInspect, addDisabled, hasFilters, onClearFilters,
+  transactions, categories = [], onAdd, onInspect, addDisabled, hasFilters, onClearFilters,
 }: Props) {
+  const colorOf = new Map(categories.map(c => [c.id, c.color ?? null]))
+  const lastSaved = useLastSavedTransaction()
   if (transactions.length === 0) {
-    const Icon = hasFilters ? Search : Calendar
     return (
-      <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
-          <Icon className="h-5 w-5 text-muted-foreground" />
-        </div>
-        <p className="text-sm font-medium text-foreground">
-          {hasFilters ? 'No matching transactions' : 'No transactions yet'}
-        </p>
-        <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-          {hasFilters
-            ? 'Try a different search, date range, or filter.'
-            : 'Add your first transaction to start tracking your money.'}
-        </p>
-        {hasFilters ? (
-          <Button variant="outline" size="sm" className="mt-4" onClick={onClearFilters}>
-            Clear filters
-          </Button>
-        ) : (
-          <Button onClick={onAdd} variant="outline" size="sm" className="mt-4 gap-1.5" disabled={addDisabled}>
-            <Plus className="h-3.5 w-3.5" /> Add transaction
-          </Button>
-        )}
-      </div>
+      <TransactionsEmptyState
+        hasFilters={hasFilters}
+        onAdd={onAdd}
+        addDisabled={addDisabled}
+        onClearFilters={onClearFilters}
+      />
     )
   }
 
   return (
     <div>
       {groupByDay(transactions).map(([date, items]) => {
-        const dayNet = items.reduce(
-          (sum, tx) => sum + (tx.type === 'income' ? tx.amount : -tx.amount),
-          0,
-        )
+        const dayNet = netOf(items)
 
         return (
-          <section key={date}>
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2 first:border-t-0">
-              <p className="text-xs font-medium text-muted-foreground">{dayLabel(date)}</p>
-              <p className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
-                <span>{items.length} {items.length === 1 ? 'transaction' : 'transactions'}</span>
-                <span className="hidden sm:inline" aria-hidden="true">·</span>
+          <section key={date} className="[&:last-child>div:last-child]:border-b-0">
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-secondary px-4 py-2">
+              <p className="text-[0.8125rem] font-bold text-foreground">{dayLabel(date)}</p>
+              <p className="flex items-center gap-3 text-[0.8125rem] tabular-nums text-muted-foreground">
+                <span className="sm:hidden">{items.length}</span>
+                <span className="hidden sm:inline">{items.length} {items.length === 1 ? 'transaction' : 'transactions'}</span>
                 <span className={cn(
-                  'hidden font-medium sm:inline',
-                  dayNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400',
+                  'font-semibold',
+                  dayNet >= 0 ? 'text-income' : 'text-foreground',
                 )}>
-                  {dayNet >= 0 ? '+' : ''}{formatCurrency(dayNet)}
+                  {dayNet >= 0 ? '+' : '\u2212'}{formatCurrency(Math.abs(dayNet))}
                 </span>
               </p>
             </div>
 
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-border border-b border-border">
               {items.map(tx => {
                 const title = tx.description || tx.category?.name || 'Transaction'
-                const meta = [tx.account?.name, tx.category?.name].filter(Boolean).join(' · ')
-                const Icon = tx.type === 'income' ? ArrowDownLeft : ArrowUpRight
+                const meta = [tx.account?.name, tx.category?.name].filter(Boolean).join(', ')
 
                 return (
                   <button
                     key={tx.id}
                     type="button"
                     onClick={() => onInspect(tx)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    onAnimationEnd={tx.id === lastSaved.id ? lastSaved.clear : undefined}
+                    className={cn("flex min-h-16 w-full touch-manipulation items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", tx.id === lastSaved.id && 'animate-fresh-row')}
                   >
-                    <span className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                      tx.type === 'income'
-                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                        : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400',
-                    )}>
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
+                    <CategoryGlyph
+                      name={tx.category?.name}
+                      type={tx.type}
+                      color={tx.category_id ? colorOf.get(tx.category_id) : null}
+                    />
 
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{title}</span>
+                      <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{title}</span>
                       {meta && (
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{meta}</span>
+                        <span className="mt-0.5 block truncate text-[0.8125rem] text-muted-foreground">{meta}</span>
                       )}
                     </span>
 
                     <span className={cn(
-                      'shrink-0 text-sm font-semibold tabular-nums',
+                      'shrink-0 text-[0.9375rem] font-bold tabular-nums',
                       tx.type === 'income'
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400',
+                        ? 'text-income'
+                        : 'text-foreground',
                     )}>
-                      {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
+                      {tx.type === 'income' ? '+' : '\u2212'}{formatCurrency(tx.amount)}
                     </span>
 
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
+                    <ChevronRight className="hidden size-4 shrink-0 text-muted-foreground/60 sm:block" aria-hidden="true" />
                   </button>
                 )
               })}

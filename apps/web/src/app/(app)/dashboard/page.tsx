@@ -5,11 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { format, subMonths } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import {
-  TrendingUp, TrendingDown, CreditCard, ArrowUpRight, Plus,
-  Wallet, Landmark, Banknote, ArrowRightLeft, Edit, Eye, EyeOff, Download,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ArrowRightLeft, Download, Plus, WalletCards } from 'lucide-react'
+import { BalanceCard } from '@/components/dashboard/BalanceCard'
+import { AccountsCard } from '@/components/dashboard/AccountsCard'
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { TransferDialog } from '@/components/dashboard/TransferDialog'
 import { TransactionDialog } from '@/components/transactions/TransactionDialog'
@@ -38,17 +36,6 @@ import type {
   RecentTransaction,
 } from '@/types/database'
 
-const ACCOUNT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  'credit-card': CreditCard,
-  'wallet': Wallet,
-  'landmark': Landmark,
-  'banknote': Banknote,
-}
-
-function getAccountIcon(iconName: string | null) {
-  return ACCOUNT_ICONS[iconName || 'landmark'] || Landmark
-}
-
 interface Summary {
   totalBalance: number
   monthlyIncome: number
@@ -63,7 +50,6 @@ interface DashboardView {
   summary: Summary
   accounts: Account[]
   recent: RecentTransaction[]
-  categoryNames: Record<string, string>
   categories: CategoryWithColor[]
   chart: CategorySlice[]
   monthlyTotals: MonthlyTotal[]
@@ -71,47 +57,48 @@ interface DashboardView {
   now: Date
 }
 
-function MonthChange({
-  current,
-  previous,
-  invert = false,
-  absolute = false,
-}: {
-  current: number
-  previous: number
-  invert?: boolean
-  absolute?: boolean
-}) {
-  // Without a previous-month baseline there is no meaningful comparison, so
-  // show nothing instead of filler copy on every card.
+function monthChange(current: number, previous: number) {
+  // Without a previous-month baseline there is no meaningful comparison.
   if (previous === 0) return null
-
   const delta = current - previous
-
-  if (delta === 0) {
-    return (
-      <p className="mt-1.5 text-[11px] text-muted-foreground">
-        Unchanged vs same period last month
-      </p>
-    )
-  }
-
-  const good = invert ? delta <= 0 : delta >= 0
-  const value = absolute
-    ? `${delta >= 0 ? '+' : '-'}${formatCurrency(Math.abs(delta))}`
-    : `${delta >= 0 ? '+' : ''}${((delta / Math.abs(previous)) * 100).toFixed(1)}%`
-
+  if (delta === 0) return <>You’ve spent the same as by this day last month.</>
+  const pct = Math.round((Math.abs(delta) / previous) * 100)
   return (
-    <p className="mt-1.5 text-[11px] text-muted-foreground">
-      <span className={cn(
-        'font-medium tabular-nums',
-        good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400',
-      )}>
-        {value}
+    <>
+      You’ve spent{' '}
+      <span className={cn('font-bold tabular-nums', delta < 0 ? 'text-income' : 'text-foreground')}>
+        {formatCurrency(Math.abs(delta))} {delta < 0 ? 'less' : 'more'}
       </span>{' '}
-      vs same period last month
-    </p>
+      than by this day last month{pct > 0 && pct < 1000 ? ` (${pct}%)` : ''}.
+    </>
   )
+}
+
+function QuickAction({
+  icon: Icon, label, onClick, href, primary, disabled, title,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  onClick?: () => void
+  href?: string
+  primary?: boolean
+  disabled?: boolean
+  title?: string
+}) {
+  const className = cn(
+    'flex min-h-[4.75rem] touch-manipulation flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-[0.8125rem] font-bold transition-[background-color,transform] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45',
+    primary
+      ? 'bg-primary text-primary-foreground hover:bg-[color-mix(in_oklab,var(--primary),black_8%)]'
+      : 'bg-card text-foreground shadow-card hover:bg-muted',
+  )
+  const inner = (
+    <>
+      <Icon className="size-6" />
+      {label}
+    </>
+  )
+  if (href) return <Link href={href} className={className}>{inner}</Link>
+  return <button type="button" onClick={onClick} disabled={disabled} title={title} className={className}>{inner}</button>
 }
 
 export default function DashboardPage() {
@@ -142,7 +129,6 @@ export default function DashboardPage() {
         },
         accounts,
         recent,
-        categoryNames: Object.fromEntries(categories.map(c => [c.id, c.name])),
         categories,
         chart: buildExpenseChart(currentMonth, categories),
         monthlyTotals,
@@ -197,45 +183,18 @@ export default function DashboardPage() {
   // dashboard does not briefly show real amounts on first load.
   if (preferenceQuery.isPending) return <DashboardSkeleton />
 
-  const { summary, accounts, recent, categoryNames, categories, chart, monthlyTotals, dailyTotals, now } = view
+  const { summary, accounts, recent, categories, chart, monthlyTotals, dailyTotals, now } = view
   const periodLabel = format(now, 'MMMM yyyy', { locale: idLocale })
   const mask = (value: number) => (hideBalance ? '••••••' : formatCurrency(value))
-  const maskSigned = (value: number) =>
-    hideBalance ? '••••••' : `${value >= 0 ? '+' : ''}${formatCurrency(value)}`
+  const hasAccounts = accounts.length > 0
+  const openAdd = () => setTransactionOpen(true)
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-foreground">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {periodLabel} overview
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Export CSV"
-            title="Export CSV"
-            className="h-9 w-9"
-            onClick={() => setExportOpen(true)}
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={hideBalance ? 'Show balances' : 'Hide balances'}
-            className="h-9 w-9 shrink-0 !active:translate-y-0"
-            onClick={() => savePreference(!hideBalance)}
-          >
-            <span className="relative flex h-4 w-4 items-center justify-center">
-              {hideBalance ? <EyeOff className="absolute h-4 w-4" /> : <Eye className="absolute h-4 w-4" />}
-            </span>
-          </Button>
-        </div>
-      </div>
+    // Phones: one column. Wide screens: two columns, so the charts and every list
+    // are in view at once. On phones the column wrappers dissolve (display: contents)
+    // and `order` puts the cards back in the phone sequence.
+    <div className="space-y-6 lg:space-y-8">
+      <h1 className="sr-only">Home</h1>
 
       {preferenceQuery.isError && (
         <ErrorNotice
@@ -246,137 +205,64 @@ export default function DashboardPage() {
 
       {preferenceMutation.error && <ErrorNotice error={preferenceMutation.error} />}
 
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Total balance</p>
-        <p className="font-heading text-4xl font-bold tracking-tight text-foreground">{mask(summary.totalBalance)}</p>
-      </div>
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:items-start xl:gap-8">
+        <div className="contents xl:flex xl:flex-col xl:gap-6">
+          <div className="order-1 space-y-4 xl:order-none">
+            <BalanceCard
+              total={summary.totalBalance}
+              income={summary.monthlyIncome}
+              expense={summary.monthlyExpense}
+              periodLabel={periodLabel}
+              hidden={hideBalance}
+              onToggleHidden={() => savePreference(!hideBalance)}
+              footnote={hideBalance ? undefined : monthChange(summary.monthlyExpense, summary.previousExpense)}
+            />
 
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
-        <div className="bg-card p-3 sm:p-5">
-          <div className="mb-2 flex items-center gap-2">
-            <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Income</p>
+            <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2.5">
+              {hasAccounts
+                ? <QuickAction icon={Plus} label="Add" onClick={openAdd} primary />
+                : <QuickAction icon={Plus} label="Account" href="/accounts" primary />}
+              <QuickAction
+                icon={ArrowRightLeft}
+                label="Transfer"
+                onClick={() => setTransferOpen(true)}
+                disabled={accounts.length < 2}
+                title={accounts.length < 2 ? 'Add at least two accounts to transfer' : undefined}
+              />
+              <QuickAction icon={WalletCards} label="Accounts" href="/accounts" />
+              <QuickAction icon={Download} label="Export" onClick={() => setExportOpen(true)} />
+            </nav>
           </div>
-          <p className="font-heading text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-2xl">{mask(summary.monthlyIncome)}</p>
-          {!hideBalance && (
-            <MonthChange current={summary.monthlyIncome} previous={summary.previousIncome} />
-          )}
-        </div>
-        <div className="bg-card p-3 sm:p-5">
-          <div className="mb-2 flex items-center gap-2">
-            <TrendingDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Expense</p>
-          </div>
-          <p className="font-heading text-xl font-bold tabular-nums text-red-600 dark:text-red-400 sm:text-2xl">{mask(summary.monthlyExpense)}</p>
-          {!hideBalance && (
-            <MonthChange current={summary.monthlyExpense} previous={summary.previousExpense} invert />
-          )}
-        </div>
-        <div className="bg-card p-3 sm:p-5">
-          <div className="mb-2 flex items-center gap-2">
-            <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Net</p>
-          </div>
-          <p className={cn(
-            'font-heading text-xl font-bold tabular-nums sm:text-2xl',
-            hideBalance
-              ? 'text-foreground'
-              : (summary.monthlyNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'),
-          )}>
-            {maskSigned(summary.monthlyNet)}
-          </p>
-          {!hideBalance && (
-            <MonthChange current={summary.monthlyNet} previous={summary.previousNet} absolute />
-          )}
-        </div>
-      </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {accounts.length > 0 ? (
-          <Button
-            className="col-span-2 h-10 gap-2 sm:col-span-1"
-            onClick={() => setTransactionOpen(true)}
-          >
-            <Plus className="h-4 w-4" /> New transaction
-          </Button>
-        ) : (
-          <Button asChild className="col-span-2 h-10 gap-2 sm:col-span-1">
-            <Link href="/accounts">
-              <Plus className="h-4 w-4" /> Add account
-            </Link>
-          </Button>
-        )}
-        <Button
-          variant="outline"
-          className="h-10 gap-2"
-          onClick={() => setTransferOpen(true)}
-          disabled={accounts.length < 2}
-          title={accounts.length < 2 ? 'Add at least two accounts to transfer' : undefined}
-        >
-          <ArrowRightLeft className="h-4 w-4" /> Transfer
-        </Button>
-        <Button asChild variant="outline" className="h-10 gap-2">
-          <Link href="/accounts">
-            <Landmark className="h-4 w-4" /> Accounts
-          </Link>
-        </Button>
-      </div>
-
-      {accounts.length > 0 && (
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Accounts</h2>
-            <Button asChild variant="ghost" size="sm" className="h-7 gap-1.5 text-xs">
-              <Link href="/accounts">
-                {accounts.length > 3 ? 'View all' : 'Manage'} <ArrowUpRight className="h-3 w-3" />
-              </Link>
-            </Button>
+          <div className="order-8 xl:order-none">
+            <SpendingTrendCard monthlyTotals={monthlyTotals} dailyTotals={dailyTotals} now={now} />
           </div>
-          <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2 scrollbar-none">
-            {accounts.map(acc => {
-              const Icon = getAccountIcon(acc.icon)
-              const color = acc.color || '#10B981'
-              return (
-                <div
-                  key={acc.id}
-                  className="w-[160px] shrink-0 snap-start rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/20 sm:w-auto sm:min-w-0 sm:max-w-[calc(33.333%-0.375rem)] sm:flex-1"
-                >
-                  <div className="mb-2 flex items-center gap-2">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ backgroundColor: `${color}15`, color }}>
-                      <Icon className="h-3.5 w-3.5" />
-                    </div>
-                    <span className="flex-1 truncate text-[11px] font-medium text-muted-foreground">{acc.name}</span>
-                    <Link
-                      href="/accounts"
-                      aria-label={`Edit ${acc.name}`}
-                      className="rounded p-1 transition-colors hover:bg-muted"
-                    >
-                      <Edit className="h-3 w-3 text-muted-foreground" />
-                    </Link>
-                  </div>
-                  <p className={cn(
-                    'font-heading text-base font-bold tabular-nums',
-                    acc.balance < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground',
-                  )}>
-                    {mask(acc.balance)}
-                  </p>
-                </div>
-              )
-            })}
+
+          <div className="order-2 xl:order-none">
+            <RecentTransactionsCard
+              transactions={recent}
+              categories={categories}
+              onAdd={hasAccounts ? openAdd : undefined}
+              hidden={hideBalance}
+            />
           </div>
         </div>
-      )}
 
-      <SavingsGoalsCard mask={mask} />
-
-      <PaylaterCard mask={mask} />
-
-      <div className="grid gap-6 md:grid-cols-5">
-        <ExpenseByCategoryCard slices={chart} periodLabel={periodLabel} />
-        <SpendingTrendCard monthlyTotals={monthlyTotals} dailyTotals={dailyTotals} now={now} />
+        <div className="contents xl:flex xl:flex-col xl:gap-6">
+          <div className="order-3 xl:order-none">
+            <AccountsCard accounts={accounts} hidden={hideBalance} />
+          </div>
+          <div className="order-6 xl:order-none">
+            <ExpenseByCategoryCard slices={chart} periodLabel={periodLabel} />
+          </div>
+          <div className="order-4 empty:hidden xl:order-none">
+            <SavingsGoalsCard mask={mask} />
+          </div>
+          <div className="order-5 empty:hidden xl:order-none">
+            <PaylaterCard mask={mask} />
+          </div>
+        </div>
       </div>
-
-      <RecentTransactionsCard transactions={recent} categoryNames={categoryNames} />
 
       <TransferDialog
         accounts={accounts}

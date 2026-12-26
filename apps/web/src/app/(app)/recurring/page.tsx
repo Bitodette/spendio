@@ -153,17 +153,17 @@ export default function RecurringPage() {
           </div>
           <div className="h-10 w-32 animate-pulse rounded-lg bg-muted" />
         </div>
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
           {[1, 2, 3].map(item => (
-            <div key={item} className="bg-card p-5">
+            <div key={item} className="flex items-center justify-between border-b border-border px-4 py-4 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
               <div className="mb-2 h-3 w-20 animate-pulse rounded bg-muted" />
               <div className="h-7 w-16 animate-pulse rounded bg-muted" />
             </div>
           ))}
         </div>
-        <div className="space-y-3">
+        <div className="grid items-start gap-3 2xl:grid-cols-2">
           {[1, 2, 3].map(item => (
-            <div key={item} className="rounded-xl border border-border bg-card p-4">
+            <div key={item} className="rounded-2xl bg-card shadow-card p-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />
                 <div className="flex-1 space-y-2">
@@ -192,19 +192,19 @@ export default function RecurringPage() {
   const today = format(new Date(), 'yyyy-MM-dd')
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-foreground">Recurring</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+    <div className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+        <div className="contents">
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Recurring</h1>
+          <p className="col-span-2 row-start-2 text-sm text-muted-foreground">
             Automate bills and income that repeat on a schedule
             {generateMutation.isPending && (
-              <span className="ml-2 text-primary">· Generating due transactions…</span>
+              <span className="ml-2 text-primary">Generating due transactions…</span>
             )}
           </p>
         </div>
-        <Button onClick={openCreate} className="h-10 gap-2" disabled={optionsUnavailable}>
-          <Plus className="h-4 w-4" /> New recurring
+        <Button onClick={openCreate} className="col-start-2 row-start-1 shrink-0" disabled={optionsUnavailable}>
+          <Plus /> New recurring
         </Button>
       </div>
 
@@ -229,38 +229,38 @@ export default function RecurringPage() {
 
       <section>
         <div className="mb-2 flex items-end justify-between gap-3">
-          <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-base font-semibold text-foreground">
             Overview
           </h2>
           <p className="text-xs text-muted-foreground">
             {items.length} {items.length === 1 ? 'rule' : 'rules'}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
-          <div className="bg-card p-3 sm:p-5">
-            <div className="mb-2 flex items-center gap-2">
-              <Play className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Active</p>
+        <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+            <div className="flex items-center gap-2 sm:mb-2">
+              <Play className="h-3.5 w-3.5 text-income" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">Active</p>
             </div>
-            <p className="font-heading text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+            <p className="truncate text-base font-extrabold tabular-nums text-income sm:text-2xl">
               {activeCount}
             </p>
           </div>
-          <div className="bg-card p-3 sm:p-5">
-            <div className="mb-2 flex items-center gap-2">
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+            <div className="flex items-center gap-2 sm:mb-2">
               <Pause className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Paused</p>
+              <p className="text-sm text-muted-foreground">Paused</p>
             </div>
-            <p className="font-heading text-xl font-bold tabular-nums text-foreground sm:text-2xl">
+            <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
               {pausedCount}
             </p>
           </div>
-          <div className="bg-card p-3 sm:p-5">
-            <div className="mb-2 flex items-center gap-2">
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+            <div className="flex items-center gap-2 sm:mb-2">
               <Repeat className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total</p>
+              <p className="text-sm text-muted-foreground">Total</p>
             </div>
-            <p className="font-heading text-xl font-bold tabular-nums text-foreground sm:text-2xl">
+            <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
               {items.length}
             </p>
           </div>
@@ -270,7 +270,7 @@ export default function RecurringPage() {
       <section>
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               Your recurring transactions
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -280,7 +280,7 @@ export default function RecurringPage() {
         </div>
 
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl bg-card shadow-card px-6 py-16 text-center">
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
               <Repeat className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -299,7 +299,7 @@ export default function RecurringPage() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid items-start gap-3 2xl:grid-cols-2">
             {items.map(item => {
               const acc = accounts.find(a => a.id === item.account_id)
               const cat = categories.find(c => c.id === item.category_id)
@@ -313,7 +313,7 @@ export default function RecurringPage() {
                 <div
                   key={item.id}
                   className={cn(
-                    'rounded-xl border bg-card p-4 transition-colors sm:p-5',
+                    'rounded-2xl bg-card shadow-card p-4 transition-colors sm:p-5',
                     item.is_active ? 'border-border' : 'border-dashed bg-muted/20',
                   )}
                 >
@@ -323,8 +323,8 @@ export default function RecurringPage() {
                         'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
                         item.is_active
                           ? item.type === 'expense'
-                            ? 'bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400'
-                            : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400'
+                            ? 'bg-expense-soft text-expense'
+                            : 'bg-income-soft text-income'
                           : 'bg-muted text-muted-foreground',
                       )}>
                         <Repeat className="h-4 w-4" aria-hidden="true" />
@@ -338,32 +338,32 @@ export default function RecurringPage() {
                           )}>
                             {title}
                           </p>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                             {FREQUENCY_LABELS[item.frequency]}
                           </span>
                           <span className={cn(
-                            'rounded-full px-2 py-0.5 text-[10px] font-medium',
+                            'rounded-full px-2 py-0.5 text-[11px] font-medium',
                             item.is_active
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                              ? 'bg-income-soft text-income'
                               : 'bg-muted text-muted-foreground',
                           )}>
                             {paidOff ? 'Paid off' : item.is_active ? 'Active' : 'Paused'}
                           </span>
                           {item.total_installments !== null && (
-                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 tabular-nums dark:bg-sky-950/40 dark:text-sky-400">
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums">
                               Installment {item.paid_installments}/{item.total_installments}
                             </span>
                           )}
                           {isDue && (
-                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                            <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
                               Due
                             </span>
                           )}
                         </div>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {acc?.name || 'Unknown account'}
-                          {cat ? ` · ${cat.name}` : ''}
-                          {paidOff ? '' : ` · Next ${format(parseISO(item.next_date), 'd MMM yyyy')}`}
+                          {cat ? `, ${cat.name}` : ''}
+                          {paidOff ? '' : `. Next on ${format(parseISO(item.next_date), 'd MMM yyyy')}`}
                         </p>
                         {item.total_installments !== null && (
                           <div className="mt-2 flex items-center gap-2">
@@ -376,7 +376,7 @@ export default function RecurringPage() {
                               aria-valuenow={item.paid_installments}
                             >
                               <div
-                                className="h-full rounded-full bg-sky-500"
+                                className="h-full rounded-full bg-primary"
                                 style={{ width: `${(item.paid_installments / item.total_installments) * 100}%` }}
                               />
                             </div>
@@ -395,18 +395,18 @@ export default function RecurringPage() {
                         'shrink-0 text-sm font-semibold tabular-nums',
                         item.is_active
                           ? item.type === 'expense'
-                            ? 'text-red-600 dark:text-red-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-expense'
+                            : 'text-income'
                           : 'text-muted-foreground',
                       )}>
-                        {item.type === 'expense' ? '-' : '+'}{formatCurrency(item.amount)}
+                        {item.type === 'expense' ? '\u2212' : '+'}{formatCurrency(item.amount)}
                       </p>
 
                       <div className="flex shrink-0 items-center gap-0.5">
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 sm:h-8 sm:w-8"
+                         
                           aria-label={item.is_active ? `Pause ${title}` : `Resume ${title}`}
                           title={item.is_active ? 'Pause' : 'Resume'}
                           onClick={() => toggleActive(item)}
@@ -419,7 +419,7 @@ export default function RecurringPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 sm:h-8 sm:w-8"
+                         
                           aria-label={`Edit ${title}`}
                           title="Edit"
                           onClick={() => openEdit(item)}
@@ -429,7 +429,7 @@ export default function RecurringPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 sm:h-8 sm:w-8"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           aria-label={`Delete ${title}`}
                           title="Delete"
                           onClick={() => {

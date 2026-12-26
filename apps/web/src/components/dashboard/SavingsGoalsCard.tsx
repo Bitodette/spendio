@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpRight, Check, PiggyBank, Plus } from 'lucide-react'
+import { Check, PiggyBank, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { Progress } from '@/components/ui/progress'
+import { SectionHeader } from '@/components/section-header'
 import { SavingsContributeDialog } from '@/components/forms/savings-contribute-dialog'
 import { addToSavingsGoal, listSavingsGoals, type SavingsGoalRow } from '@/lib/api/savings'
 import { queryKeys } from '@/lib/query-keys'
@@ -39,7 +39,7 @@ export function SavingsGoalsCard({
   })
 
   if (goalsQuery.isPending) {
-    return <div className="h-40 animate-pulse rounded-xl border border-border bg-card" />
+    return <div className="h-40 animate-pulse rounded-2xl bg-card shadow-card" />
   }
   if (!goalsQuery.data) {
     return <ErrorNotice error={goalsQuery.error} onRetry={() => goalsQuery.refetch()} />
@@ -56,35 +56,27 @@ export function SavingsGoalsCard({
   const totalTarget = goals.reduce((sum, g) => sum + g.target_amount, 0)
 
   return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex items-center justify-between border-b border-border px-5 py-4">
-        <div>
-          <h2 className="font-heading text-sm font-semibold text-foreground">Savings</h2>
-          <p className="text-xs tabular-nums text-muted-foreground">
-            {goals.length > 0
-              ? `${mask(totalSaved)} of ${mask(totalTarget)} saved`
-              : 'No goals yet'}
-          </p>
-        </div>
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 text-xs">
-          <Link href="/savings">
-            {goals.length > 0 ? 'Manage' : 'New goal'} <ArrowUpRight className="h-3 w-3" />
-          </Link>
-        </Button>
-      </div>
+    <section>
+      <SectionHeader
+        title="Savings"
+        description={goals.length > 1 ? `${mask(totalSaved)} of ${mask(totalTarget)} saved` : undefined}
+        href="/savings"
+        linkLabel={goals.length > 0 ? 'Manage' : 'New goal'}
+      />
+      <div className="overflow-hidden rounded-2xl bg-card shadow-card">
 
       {goals.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-            <PiggyBank className="h-5 w-5 text-muted-foreground" />
+          <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <PiggyBank className="size-5" />
           </div>
-          <p className="text-sm font-medium text-foreground">Start a savings goal</p>
-          <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+          <p className="text-[0.9375rem] font-bold text-foreground">Start a savings goal</p>
+          <p className="mt-1 max-w-xs text-sm text-muted-foreground">
             Set a target and track your progress right here.
           </p>
         </div>
       ) : (
-        <div className="grid gap-px bg-border sm:grid-cols-2">
+        <div className="grid md:grid-cols-2 xl:grid-cols-1">
           {sorted.map((goal, index) => {
             const pct = goal.target_amount > 0
               ? Math.round((goal.current_amount / goal.target_amount) * 100)
@@ -96,56 +88,58 @@ export function SavingsGoalsCard({
               <div
                 key={goal.id}
                 className={cn(
-                  'bg-card p-4',
+                  // Rules between goals instead of a gap over a grey backdrop, so
+                  // the card's own corners and border stay intact.
+                  'border-t border-border p-4 first:border-t-0 md:[&:nth-child(2)]:border-t-0 md:even:border-l xl:[&:nth-child(2)]:border-t xl:even:border-l-0',
                   // An odd last goal (including a lone one) spans the full row.
-                  index === sorted.length - 1 && sorted.length % 2 === 1 && 'sm:col-span-2',
+                  index === sorted.length - 1 && sorted.length % 2 === 1 && 'md:col-span-2 xl:col-span-1',
                 )}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div
                       className={cn(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                        complete && 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
+                        'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                        complete && 'bg-income-soft text-income',
                       )}
                       style={complete ? undefined : { backgroundColor: `${color}15`, color }}
                       aria-hidden="true"
                     >
-                      {complete ? <Check className="h-4 w-4" /> : <PiggyBank className="h-4 w-4" />}
+                      {complete ? <Check className="size-5" /> : <PiggyBank className="size-5" />}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{goal.name}</p>
-                      <p className="truncate text-xs tabular-nums text-muted-foreground">
+                      <p className="truncate text-[0.9375rem] font-semibold text-foreground">{goal.name}</p>
+                      <p className="truncate text-[0.8125rem] tabular-nums text-muted-foreground">
                         {mask(goal.current_amount)} of {mask(goal.target_amount)}
                       </p>
                     </div>
                   </div>
                   {complete ? (
-                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                    <span className="shrink-0 rounded-full bg-income-soft px-2.5 py-1 text-xs font-bold text-income">
                       Done
                     </span>
                   ) : (
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 shrink-0 gap-1 text-xs"
+                      className="shrink-0"
                       aria-label={`Add money to ${goal.name}`}
                       onClick={() => {
                         contribute.reset()
                         setAddMoneyGoal(goal)
                       }}
                     >
-                      <Plus className="h-3 w-3" /> Add
+                      <Plus /> Add
                     </Button>
                   )}
                 </div>
                 <Progress
                   value={goal.current_amount}
                   max={goal.target_amount}
-                  className="mt-3 h-1.5"
-                  indicatorClassName={complete ? 'bg-emerald-500' : 'bg-primary'}
+                  className="mt-3 h-2"
+                  indicatorClassName={complete ? 'bg-income' : 'bg-primary'}
                 />
-                <p className="mt-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">{pct}%</p>
+                <p className="mt-1.5 text-xs font-semibold tabular-nums text-muted-foreground">{pct}%</p>
               </div>
             )
           })}
@@ -167,6 +161,7 @@ export function SavingsGoalsCard({
         isPending={contribute.isPending}
         error={contribute.error}
       />
-    </div>
+      </div>
+    </section>
   )
 }

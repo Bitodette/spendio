@@ -100,8 +100,8 @@ export default function SavingsPage() {
   }
 
   const getProgressColor = (pct: number) => {
-    if (pct >= 100) return 'bg-emerald-500'
-    if (pct >= 60) return 'bg-blue-500'
+    if (pct >= 100) return 'bg-income'
+    if (pct >= 60) return 'bg-primary'
     return 'bg-primary'
   }
 
@@ -115,17 +115,17 @@ export default function SavingsPage() {
           </div>
           <div className="h-10 w-32 animate-pulse rounded-lg bg-muted" />
         </div>
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
           {[1, 2, 3].map(item => (
-            <div key={item} className="bg-card p-5">
+            <div key={item} className="flex items-center justify-between border-b border-border px-4 py-4 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
               <div className="mb-2 h-3 w-20 animate-pulse rounded bg-muted" />
               <div className="h-7 w-28 animate-pulse rounded bg-muted" />
             </div>
           ))}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {[1, 2].map(item => (
-            <div key={item} className="rounded-xl border border-border bg-card p-5">
+            <div key={item} className="rounded-2xl bg-card shadow-card p-5">
               <div className="mb-4 flex items-center gap-3">
                 <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />
                 <div className="flex-1 space-y-2">
@@ -156,14 +156,14 @@ export default function SavingsPage() {
   const completedGoals = goals.filter(g => Number(g.current_amount) >= Number(g.target_amount)).length
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-foreground">Savings goals</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Track progress toward your financial targets</p>
+    <div className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+        <div className="contents">
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Savings goals</h1>
+          <p className="col-span-2 row-start-2 text-sm text-muted-foreground">Track progress toward your financial targets</p>
         </div>
-        <Button onClick={openAddDialog} className="h-10 gap-2">
-          <Plus className="h-4 w-4" /> New goal
+        <Button onClick={openAddDialog} className="col-start-2 row-start-1 shrink-0">
+          <Plus /> New goal
         </Button>
       </div>
 
@@ -181,38 +181,38 @@ export default function SavingsPage() {
       {goals.length > 0 && (
         <section>
           <div className="mb-2 flex items-end justify-between gap-3">
-            <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               Overview
             </h2>
             <p className="text-xs text-muted-foreground">
               {goals.length} {goals.length === 1 ? 'goal' : 'goals'}
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
-            <div className="bg-card p-3 sm:p-5">
-              <div className="mb-2 flex items-center gap-2">
+          <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
+            <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+              <div className="flex items-center gap-2 sm:mb-2">
                 <PiggyBank className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total target</p>
+                <p className="text-sm text-muted-foreground">Total target</p>
               </div>
-              <p className="font-heading text-xl font-bold tabular-nums text-foreground sm:text-2xl">
+              <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
                 {formatCurrency(totalTarget)}
               </p>
             </div>
-            <div className="bg-card p-3 sm:p-5">
-              <div className="mb-2 flex items-center gap-2">
-                <Plus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Saved</p>
+            <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+              <div className="flex items-center gap-2 sm:mb-2">
+                <Plus className="h-3.5 w-3.5 text-income" aria-hidden="true" />
+                <p className="text-sm text-muted-foreground">Saved</p>
               </div>
-              <p className="font-heading text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+              <p className="truncate text-base font-extrabold tabular-nums text-income sm:text-2xl">
                 {formatCurrency(totalSaved)}
               </p>
             </div>
-            <div className="bg-card p-3 sm:p-5">
-              <div className="mb-2 flex items-center gap-2">
+            <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+              <div className="flex items-center gap-2 sm:mb-2">
                 <Check className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Completed</p>
+                <p className="text-sm text-muted-foreground">Completed</p>
               </div>
-              <p className="font-heading text-xl font-bold tabular-nums text-foreground sm:text-2xl">
+              <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
                 {completedGoals}
               </p>
             </div>
@@ -222,7 +222,7 @@ export default function SavingsPage() {
 
       <section>
         <div className="mb-3">
-          <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-base font-semibold text-foreground">
             Your goals
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -231,7 +231,7 @@ export default function SavingsPage() {
         </div>
 
         {goals.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl bg-card shadow-card px-6 py-16 text-center">
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
               <PiggyBank className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -244,7 +244,7 @@ export default function SavingsPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {goals.map(g => {
               const target = Number(g.target_amount)
               const current = Number(g.current_amount)
@@ -266,8 +266,8 @@ export default function SavingsPage() {
                 <div
                   key={g.id}
                   className={cn(
-                    'rounded-xl border bg-card p-4 transition-colors sm:p-5',
-                    isComplete ? 'border-emerald-200 dark:border-emerald-900/60' : 'border-border',
+                    'rounded-2xl bg-card shadow-card p-4 transition-colors sm:p-5',
+                    isComplete ? 'border-income/25' : 'border-border',
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -275,7 +275,7 @@ export default function SavingsPage() {
                       <div
                         className={cn(
                           'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
-                          isComplete && 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
+                          isComplete && 'bg-income-soft text-income',
                         )}
                         style={isComplete ? undefined : { backgroundColor: `${color}15`, color }}
                         aria-hidden="true"
@@ -288,7 +288,7 @@ export default function SavingsPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="truncate text-sm font-medium text-foreground">{g.name}</p>
                           {isComplete && (
-                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                            <span className="rounded-full bg-income-soft px-2 py-0.5 text-[11px] font-medium text-income">
                               Completed
                             </span>
                           )}
@@ -303,7 +303,7 @@ export default function SavingsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9 sm:h-8 sm:w-8"
+                       
                         aria-label={`Edit ${g.name}`}
                         title="Edit"
                         onClick={() => openEditDialog(g)}
@@ -313,7 +313,7 @@ export default function SavingsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9 text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 sm:h-8 sm:w-8"
+                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         aria-label={`Delete ${g.name}`}
                         title="Delete"
                         onClick={() => {
@@ -343,9 +343,9 @@ export default function SavingsPage() {
                       <span className={cn(
                         'flex items-center gap-1 text-xs',
                         daysLeft !== null && daysLeft < 0
-                          ? 'text-red-600 dark:text-red-400'
+                          ? 'text-expense'
                           : daysLeft === 0
-                            ? 'text-amber-600 dark:text-amber-400'
+                            ? 'text-warning'
                             : 'text-muted-foreground',
                       )}>
                         <Calendar className="h-3 w-3" aria-hidden="true" />
@@ -356,13 +356,13 @@ export default function SavingsPage() {
 
                   <div className="mt-4">
                     {isComplete ? (
-                      <div className="rounded-lg bg-emerald-50 py-2 text-center text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
+                      <div className="rounded-lg bg-income-soft py-2 text-center text-xs font-semibold text-income">
                         Goal reached
                       </div>
                     ) : (
                       <Button
                         variant="outline"
-                        className="h-9 w-full gap-2"
+                        className="w-full gap-2"
                         onClick={() => {
                           contributeMutation.reset()
                           setAddMoneyGoal(g)

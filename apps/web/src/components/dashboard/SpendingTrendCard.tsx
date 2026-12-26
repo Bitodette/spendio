@@ -1,12 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -96,24 +99,24 @@ export function SpendingTrendCard({
         income: point.income,
         expense: point.expense,
       }))
-  const empty = series.every(point => point.income === 0 && point.expense === 0)
+  // Spending is the series; income stays off this scale and is stated below the chart.
+  const empty = series.every(point => point.expense === 0)
   const totalExpense = series.reduce((sum, point) => sum + point.expense, 0)
   const totalIncome = series.reduce((sum, point) => sum + point.income, 0)
   const averageExpense = series.length > 0 ? totalExpense / series.length : 0
   const selectedMonthLabel = format(activeMonthDate, 'MMMM yyyy', { locale: idLocale })
+  // The bar for the current month (or today) is drawn solid, the rest lighter.
+  const currentIndex = mode === 'monthly'
+    ? (activeYear === now.getFullYear() ? now.getMonth() : -1)
+    : (activeMonth === format(now, 'yyyy-MM') ? now.getDate() - 1 : -1)
 
   return (
-    <div className="md:col-span-3 rounded-xl border border-border bg-card p-5">
+    <div className="min-w-0 rounded-2xl bg-card p-4 shadow-card sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="font-heading text-sm font-semibold text-foreground">Spending trend</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {mode === 'monthly' ? activeYear : selectedMonthLabel}
-          </p>
-        </div>
+        <h2 className="text-lg font-extrabold tracking-tight text-foreground">Spending trend</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={String(activeYear)} onValueChange={value => setSelectedYear(Number(value))}>
-            <SelectTrigger size="sm" className="w-[80px] text-xs" aria-label="Select year">
+            <SelectTrigger size="sm" className="w-[88px]" aria-label="Select year">
               <SelectValue />
             </SelectTrigger>
             <SelectContent
@@ -130,7 +133,7 @@ export function SpendingTrendCard({
 
           {mode === 'daily' && (
             <Select value={activeMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger size="sm" className="w-[124px] text-xs" aria-label="Select month">
+              <SelectTrigger size="sm" className="w-[136px]" aria-label="Select month">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent
@@ -147,9 +150,9 @@ export function SpendingTrendCard({
           )}
 
           <Tabs value={mode} onValueChange={value => setMode(value as Mode)}>
-            <TabsList className="h-8">
-              <TabsTrigger value="monthly" className="px-2.5 text-[11px]">Monthly</TabsTrigger>
-              <TabsTrigger value="daily" className="px-2.5 text-[11px]">Daily</TabsTrigger>
+            <TabsList className="group-data-horizontal/tabs:h-10">
+              <TabsTrigger value="monthly" className="px-3 text-[0.8125rem]">Monthly</TabsTrigger>
+              <TabsTrigger value="daily" className="px-3 text-[0.8125rem]">Daily</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -157,32 +160,26 @@ export function SpendingTrendCard({
 
       <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-4">
         <div className="flex items-baseline gap-2">
-          <p className="font-heading text-2xl font-semibold tabular-nums text-foreground">
+          <p className="text-2xl font-extrabold tracking-tight tabular-nums text-foreground">
             {formatCurrency(totalExpense)}
           </p>
-          <p className="text-xs text-muted-foreground">spent</p>
+          <p className="text-sm text-muted-foreground">spent</p>
         </div>
-        <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
-          <span>avg {formatCurrency(averageExpense)} / {mode === 'daily' ? 'day' : 'month'}</span>
-          <span className="hidden items-center gap-1.5 sm:flex">
-            <span className="h-2 w-2 rounded-sm bg-[var(--color-chart-1)]" />
-            Income
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-sm bg-[var(--color-chart-5)]" />
-            Expense
-          </span>
-        </div>
+        <p className="text-[0.8125rem] text-muted-foreground">
+          Average {formatCurrency(averageExpense)} a {mode === 'daily' ? 'day' : 'month'}
+        </p>
       </div>
 
       {empty ? (
-        <div className="flex h-[220px] flex-col items-center justify-center text-center">
+        <div className="flex h-[220px] flex-col items-center justify-center text-center xl:h-[300px]">
           <p className="text-sm text-muted-foreground">
-            {mode === 'monthly' ? `No transactions in ${activeYear}` : `No transactions in ${selectedMonthLabel}`}
+            {mode === 'monthly' ? `No spending recorded in ${activeYear}` : `No spending recorded in ${selectedMonthLabel}`}
           </p>
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height={220}>
+        // Taller on wide screens, where there is room to read the bars in detail.
+        <div className="h-[220px] xl:h-[300px]">
+        <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={series}
             barGap={2}
@@ -192,13 +189,13 @@ export function SpendingTrendCard({
             <CartesianGrid stroke="var(--color-border)" vertical={false} />
             <XAxis
               dataKey="axis"
-              tick={{ fill: 'var(--color-muted-foreground)', fontSize: 10 }}
+              tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               interval={mode === 'daily' ? 4 : 0}
             />
             <YAxis
-              tick={{ fill: 'var(--color-muted-foreground)', fontSize: 10 }}
+              tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={compactCurrency}
@@ -213,28 +210,39 @@ export function SpendingTrendCard({
               strokeOpacity={0.45}
             />
             <Bar
-              dataKey="income"
-              name="Income"
-              fill="var(--color-chart-1)"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={mode === 'daily' ? 10 : 18}
-            />
-            <Bar
               dataKey="expense"
-              name="Expense"
-              fill="var(--color-chart-5)"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={mode === 'daily' ? 10 : 18}
-            />
+              name="Spending"
+              fill="var(--color-foreground)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={mode === 'daily' ? 10 : 22}
+              isAnimationActive={false}
+            >
+              {series.map((point, index) => (
+                <Cell
+                  key={point.axis}
+                  fill={index === currentIndex ? 'var(--color-foreground)' : 'color-mix(in oklab, var(--color-foreground) 24%, var(--color-card))'}
+                />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
       )}
 
-      {!empty && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Income {formatCurrency(totalIncome)} across the period
-        </p>
-      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        {totalIncome > 0 ? (
+          <p className="text-[0.8125rem] text-muted-foreground">
+            Income in the same period: <span className="font-semibold text-income tabular-nums">{formatCurrency(totalIncome)}</span>
+          </p>
+        ) : <span />}
+        <Link
+          href="/insights#cash-flow"
+          className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Open in Insights
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
     </div>
   )
 }

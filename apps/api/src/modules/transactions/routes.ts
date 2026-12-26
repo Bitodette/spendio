@@ -6,12 +6,15 @@ import {
   getTableColumns,
   gte,
   ilike,
+  inArray,
   lt,
   lte,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
+import { transferCondition } from '../../lib/insights.js'
 import { z } from 'zod'
 import {
   createTransactionSchema,
@@ -35,6 +38,9 @@ import {
   deleteTransaction,
   updateTransaction,
 } from './service.js'
+
+// A separate name, because the list query also joins `categories`.
+const subcategories = alias(categories, 'subcategories')
 
 export const transactionsRouter = Router()
 transactionsRouter.use(requireAuth)
@@ -74,7 +80,13 @@ async function findTransactionWithRelations(userId: string, id: string) {
 transactionsRouter.get('/', async (req, res) => {
   const userId = req.auth!.user.id
   const filters = transactionFiltersSchema.parse(req.query)
-  const { start, end } = dateWindow(filters.range)
+  // A custom window replaces `range`; a missing end stays open.
+  const { start, end } = filters.from || filters.to
+    ? {
+        start: filters.from ?? dateWindow('all').start,
+        end: filters.to ?? dateWindow('all').end,
+      }
+    : dateWindow(filters.range)
 
   const baseConditions: SQL[] = [
     eq(transactions.userId, userId),
@@ -86,7 +98,25 @@ transactionsRouter.get('/', async (req, res) => {
     baseConditions.push(ilike(transactions.description, `%${filters.search}%`))
   }
   if (filters.accountId) baseConditions.push(eq(transactions.accountId, filters.accountId))
-  if (filters.categoryId) baseConditions.push(eq(transactions.categoryId, filters.categoryId))
+  if (filters.categoryId) {
+    baseConditions.push(
+      filters.withSubcategories
+        ? or(
+            eq(transactions.categoryId, filters.categoryId),
+            inArray(
+              transactions.categoryId,
+              db
+                .select({ id: subcategories.id })
+                .from(subcategories)
+                .where(and(
+                  eq(subcategories.userId, userId),
+                  eq(subcategories.parentId, filters.categoryId),
+                )),
+            ),
+          )!
+        : eq(transactions.categoryId, filters.categoryId),
+    )
+  }
 
   const pageConditions = [...baseConditions]
   if (filters.cursor) {
@@ -128,20 +158,28 @@ transactionsRouter.get('/', async (req, res) => {
       )
       .limit(filters.limit + 1),
 
-    db
-      .select({
-        income: sql<string>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amount} else 0 end), 0)::text`,
-        expense: sql<string>`coalesce(sum(case when ${transactions.type} = 'expense' then ${transactions.amount} else 0 end), 0)::text`,
-        net: sql<string>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amount} when ${transactions.type} = 'expense' then -${transactions.amount} else 0 end), 0)::text`,
-      })
-      .from(transactions)
-      .where(and(...baseConditions)),
+    (() => {
+      // The rows still list transfers, so the count includes them; the totals
+      // leave them out, as on the dashboard and in Insights, since they are
+      // neither income nor spending.
+      const notTransfer = sql`not ${transferCondition(transactions.categoryId, transactions.description)}`
+      return db
+        .select({
+          income: sql<string>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amount} else 0 end) filter (where ${notTransfer}), 0)::text`,
+          expense: sql<string>`coalesce(sum(case when ${transactions.type} = 'expense' then ${transactions.amount} else 0 end) filter (where ${notTransfer}), 0)::text`,
+          net: sql<string>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amount} when ${transactions.type} = 'expense' then -${transactions.amount} else 0 end) filter (where ${notTransfer}), 0)::text`,
+          count: sql<number>`count(*)::int`.mapWith(Number),
+          transferCount: sql<number>`(count(*) filter (where not ${notTransfer}))::int`.mapWith(Number),
+        })
+        .from(transactions)
+        .where(and(...baseConditions))
+    })(),
   ])
 
   const page = rows.slice(0, filters.limit)
   const last = page.at(-1)
   const nextCursor = rows.length > filters.limit && last ? encodeCursor(last) : null
-  const summary = summaryRows[0] ?? { income: '0.00', expense: '0.00', net: '0.00' }
+  const summary = summaryRows[0] ?? { income: '0.00', expense: '0.00', net: '0.00', count: 0, transferCount: 0 }
 
   res.json(
     parseResponse(transactionListResponseSchema, {

@@ -1,29 +1,25 @@
 'use client'
 
-import { Fragment, useEffect } from 'react'
+import { useEffect } from 'react'
 import { Controller } from 'react-hook-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { createTransactionSchema, type CreateTransactionInput } from '@spendio/shared'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogForm, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MoneyInput } from '@/components/ui/money-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 import { useZodForm } from '@/lib/forms'
+import { cn } from '@/lib/utils'
 import { invalidateTransactionQueries } from '@/lib/query-invalidation'
+import { markSavedTransaction } from '@/lib/last-saved'
 import {
   createTransaction, updateTransaction,
   type AccountOption, type Transaction,
@@ -66,7 +62,7 @@ interface Props {
   onOpenChange: (open: boolean) => void
   editing: Transaction | null
   accounts: AccountOption[]
-  categories: CategoryRef[]
+  categories: Array<CategoryRef & { color?: string | null }>
 }
 
 export function TransactionDialog({ open, onOpenChange, editing, accounts, categories }: Props) {
@@ -92,12 +88,13 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
     mutationFn: async (payload: CreateTransactionInput) => {
       if (editing) {
         await updateTransaction(editing.id, payload)
-      } else {
-        await createTransaction(payload)
+        return editing.id
       }
+      return createTransaction(payload)
     },
-    onSuccess: async () => {
+    onSuccess: async id => {
       onOpenChange(false)
+      markSavedTransaction(queryClient, id)
       await invalidateTransactionQueries(queryClient)
     },
   })
@@ -114,154 +111,142 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit transaction' : 'New transaction'}</DialogTitle>
           <DialogDescription className="sr-only">
             Record money spent or received, with the account, category, and date.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(submit)} className="space-y-5 py-2">
-          <Controller
-            control={control}
-            name="type"
-            render={({ field }) => (
-              <Tabs
-                value={field.value}
-                onValueChange={value => {
-                  field.onChange(value)
-                  setValue('categoryId', null)
-                }}
-              >
-                <TabsList className="w-full">
-                  <TabsTrigger value="expense" className="flex-1">Expense</TabsTrigger>
-                  <TabsTrigger value="income" className="flex-1">Income</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            )}
-          />
+        <DialogForm onSubmit={handleSubmit(submit)}>
+          <DialogBody className="space-y-5">
+            <Controller
+              control={control}
+              name="type"
+              render={({ field }) => (
+                <Tabs
+                  value={field.value}
+                  onValueChange={value => {
+                    field.onChange(value)
+                    setValue('categoryId', null)
+                  }}
+                >
+                  <TabsList className="w-full">
+                    <TabsTrigger value="expense" className="flex-1">Expense</TabsTrigger>
+                    <TabsTrigger value="income" className="flex-1">Income</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              )}
+            />
 
-          <div className="space-y-2">
-            <Label htmlFor="amount" className="text-sm font-medium">Amount</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-                Rp
-              </span>
-              <Controller
-                control={control}
-                name="amount"
-                render={({ field }) => (
-                  <MoneyInput
-                    id="amount"
-                    className="h-11 pl-9 text-lg font-semibold tabular-nums"
-                    placeholder="0"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    onBlur={field.onBlur}
-                    name={field.name}
-                    aria-invalid={Boolean(errors.amount)}
-                  />
-                )}
-              />
-            </div>
-            <FieldError error={errors.amount} />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="account" className="text-sm font-medium">Account</Label>
+              <Label htmlFor="amount" className="text-sm font-medium">Amount</Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xl font-bold text-muted-foreground">
+                  Rp
+                </span>
+                <Controller
+                  control={control}
+                  name="amount"
+                  render={({ field }) => (
+                    <MoneyInput
+                      id="amount"
+                      className="h-16 rounded-2xl pl-14 text-[1.875rem] font-extrabold tracking-tight tabular-nums sm:h-16 sm:text-[1.875rem]"
+                      placeholder="0"
+                      // New entries start at the amount, so the number pad opens straight away.
+                      autoFocus={!editing}
+                      enterKeyHint="next"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      aria-invalid={Boolean(errors.amount)}
+                    />
+                  )}
+                />
+              </div>
+              <FieldError error={errors.amount} />
+            </div>
+
+            <div className="space-y-2">
+              <p id="account-label" className="text-sm font-medium">Account</p>
               <Controller
                 control={control}
                 name="accountId"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="account" className="w-full" aria-invalid={Boolean(errors.accountId)}>
-                      <SelectValue placeholder="Select account" />
-                    </SelectTrigger>
-                    <SelectContent position="popper" sideOffset={4}>
-                      {accounts.map(a => (
-                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div role="group" aria-labelledby="account-label" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+                    {accounts.map(a => (
+                      <Chip key={a.id} selected={field.value === a.id} onSelect={() => field.onChange(a.id)}>
+                        {a.name}
+                      </Chip>
+                    ))}
+                  </div>
                 )}
               />
               <FieldError error={errors.accountId} />
             </div>
+
             <div className="space-y-2">
-              <Label htmlFor="category" className="text-sm font-medium">Category</Label>
+              <p id="category-label" className="text-sm font-medium">Category</p>
               <Controller
                 control={control}
                 name="categoryId"
                 render={({ field }) => (
-                  <Select
-                    value={field.value ?? 'none'}
-                    onValueChange={value => field.onChange(value === 'none' ? null : value)}
-                  >
-                    <SelectTrigger id="category" className="w-full">
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Uncategorized</SelectItem>
-                      {parents.map(parent => (
-                        <Fragment key={parent.id}>
-                          <SelectItem value={parent.id}>{parent.name}</SelectItem>
-                          {children
-                            .filter(child => child.parent_id === parent.id)
-                            .map(child => (
-                              <SelectItem key={child.id} value={child.id} className="pl-12">
-                                {child.name}
-                              </SelectItem>
-                            ))}
-                        </Fragment>
-                      ))}
-                      {orphanChildren.map(child => (
-                        <SelectItem key={child.id} value={child.id} className="pl-12">
-                          {child.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div role="group" aria-labelledby="category-label" className="flex flex-wrap gap-2">
+                    {[...parents.flatMap(parent => [parent, ...children.filter(child => child.parent_id === parent.id)]), ...orphanChildren].map(category => (
+                      <Chip
+                        key={category.id}
+                        selected={field.value === category.id}
+                        onSelect={() => field.onChange(field.value === category.id ? null : category.id)}
+                        color={category.color ?? parents.find(p => p.id === category.parent_id)?.color ?? null}
+                      >
+                        {category.name}
+                      </Chip>
+                    ))}
+                    <Chip selected={field.value === null} onSelect={() => field.onChange(null)} muted>
+                      Uncategorized
+                    </Chip>
+                  </div>
                 )}
               />
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-            <div className="space-y-2">
-              <Label htmlFor="date" className="text-sm font-medium">Date</Label>
-              <Input
-                id="date"
-                type="date"
-                aria-invalid={Boolean(errors.date)}
-                {...register('date')}
-              />
-              <FieldError error={errors.date} />
+            <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 sm:gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="date" className="text-sm font-medium">Date</Label>
+                <Input
+                  id="date"
+                  type="date"
+                  aria-invalid={Boolean(errors.date)}
+                  {...register('date')}
+                />
+                <FieldError error={errors.date} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description" className="text-sm font-medium">
+                  Description <span className="text-muted-foreground">(optional)</span>
+                </Label>
+                <Controller
+                  control={control}
+                  name="description"
+                  render={({ field }) => (
+                    <Input
+                      id="description"
+                      placeholder="e.g. Lunch"
+                      value={field.value ?? ''}
+                      onChange={event => field.onChange(event.target.value || null)}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                    />
+                  )}
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-sm font-medium">
-                Description <span className="text-muted-foreground">(optional)</span>
-              </Label>
-              <Controller
-                control={control}
-                name="description"
-                render={({ field }) => (
-                  <Input
-                    id="description"
-                    placeholder="e.g. Lunch with the team"
-                    value={field.value ?? ''}
-                    onChange={event => field.onChange(event.target.value || null)}
-                    onBlur={field.onBlur}
-                    name={field.name}
-                  />
-                )}
-              />
-            </div>
-          </div>
 
-          <ErrorNotice error={saveMutation.error} className="text-xs" />
+            <ErrorNotice error={saveMutation.error} className="text-xs" />
 
-          <DialogFooter className="gap-2 pt-2">
+          </DialogBody>
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => close(false)}>Cancel</Button>
             <Button type="submit" disabled={saveMutation.isPending}>
               {saveMutation.isPending
@@ -271,8 +256,37 @@ export function TransactionDialog({ open, onOpenChange, editing, accounts, categ
                   : 'Add transaction'}
             </Button>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** A one-tap choice; only one in its group is pressed at a time. */
+function Chip({
+  selected, onSelect, color, muted, children,
+}: {
+  selected: boolean
+  onSelect: () => void
+  color?: string | null
+  muted?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        'inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-10',
+        selected
+          ? 'border-primary bg-accent text-accent-foreground'
+          : 'border-border bg-card text-foreground hover:bg-muted',
+        muted && !selected && 'text-muted-foreground',
+      )}
+    >
+      {color && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
+      {children}
+    </button>
   )
 }

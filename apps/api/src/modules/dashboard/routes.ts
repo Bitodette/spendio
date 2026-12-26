@@ -8,12 +8,17 @@ import { parseResponse } from '../../lib/response.js'
 import { db } from '../../db/client.js'
 import { accounts, categories, transactions } from '../../db/schema.js'
 import { requireAuth } from '../../auth/middleware.js'
+import { transferCondition } from '../../lib/insights.js'
 import {
   currentMonthBounds,
   parseNow,
 } from '../../lib/dates.js'
 
 const RECENT_LIMIT = 10
+
+// Moving money between the owner's own accounts is neither income nor
+// spending; leave transfer pairs out of every total (Insights does the same).
+const notTransfer = sql`not ${transferCondition(transactions.categoryId, transactions.description)}`
 
 const incomeSum = sql<string>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amount} else 0 end), 0)`
 const expenseSum = sql<string>`coalesce(sum(case when ${transactions.type} = 'expense' then ${transactions.amount} else 0 end), 0)`
@@ -79,6 +84,7 @@ dashboardRouter.get('/', async (req, res) => {
           eq(transactions.userId, userId),
           gte(transactions.date, currentMonth.start),
           lt(transactions.date, currentMonth.end),
+          notTransfer,
         ),
       ),
 
@@ -91,7 +97,7 @@ dashboardRouter.get('/', async (req, res) => {
         expense: expenseSum,
       })
       .from(transactions)
-      .where(eq(transactions.userId, userId))
+      .where(and(eq(transactions.userId, userId), notTransfer))
       .groupBy(sql`to_char(${transactions.date}, 'YYYY-MM')`)
       .orderBy(sql`to_char(${transactions.date}, 'YYYY-MM')`),
 
@@ -103,7 +109,7 @@ dashboardRouter.get('/', async (req, res) => {
         expense: expenseSum,
       })
       .from(transactions)
-      .where(eq(transactions.userId, userId))
+      .where(and(eq(transactions.userId, userId), notTransfer))
       .groupBy(transactions.date)
       .orderBy(transactions.date),
 

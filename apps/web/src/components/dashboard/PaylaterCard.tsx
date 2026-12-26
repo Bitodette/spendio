@@ -1,10 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
-import { ArrowUpRight, CreditCard } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { CreditCard } from 'lucide-react'
+import { SectionHeader } from '@/components/section-header'
 import { Progress } from '@/components/ui/progress'
 import { isPaidOff, listRecurring } from '@/lib/api/recurring'
 import { queryKeys } from '@/lib/query-keys'
@@ -37,23 +36,14 @@ export function PaylaterCard({ mask }: { mask: (value: number) => string }) {
     .reduce((sum, p) => sum + p.amount, 0)
 
   return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex items-center justify-between border-b border-border px-5 py-4">
-        <div>
-          <h2 className="font-heading text-sm font-semibold text-foreground">Paylater</h2>
-          <p className="text-xs tabular-nums text-muted-foreground">
-            {mask(totalRemaining)} left
-            {monthlyDue > 0 && ` · ${mask(monthlyDue)}/month`}
-          </p>
-        </div>
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 text-xs">
-          <Link href="/recurring">
-            Manage <ArrowUpRight className="h-3 w-3" />
-          </Link>
-        </Button>
-      </div>
-
-      <div className="grid gap-px bg-border sm:grid-cols-2">
+    <section>
+      <SectionHeader
+        title="Paylater"
+        description={`${mask(totalRemaining)} left${monthlyDue > 0 ? `, ${mask(monthlyDue)} a month` : ''}`}
+        href="/recurring"
+        linkLabel="Manage"
+      />
+      <div className="grid overflow-hidden rounded-2xl bg-card shadow-card md:grid-cols-2 xl:grid-cols-1">
         {plans.map((plan, index) => {
           const total = plan.total_installments!
           const isDue = plan.is_active && plan.next_date <= today
@@ -63,21 +53,21 @@ export function PaylaterCard({ mask }: { mask: (value: number) => string }) {
             <div
               key={plan.id}
               className={cn(
-                'bg-card p-4',
-                index === plans.length - 1 && plans.length % 2 === 1 && 'sm:col-span-2',
+                'border-t border-border p-4 first:border-t-0 md:[&:nth-child(2)]:border-t-0 md:even:border-l xl:[&:nth-child(2)]:border-t xl:even:border-l-0',
+                index === plans.length - 1 && plans.length % 2 === 1 && 'md:col-span-2 xl:col-span-1',
               )}
             >
               <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-3">
                   <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
                     aria-hidden="true"
                   >
-                    <CreditCard className="h-4 w-4" />
+                    <CreditCard className="size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{title}</p>
-                    <p className="truncate text-xs tabular-nums text-muted-foreground">
+                    <p className="truncate text-[0.9375rem] font-semibold text-foreground">{title}</p>
+                    <p className="truncate text-[0.8125rem] tabular-nums text-muted-foreground">
                       {plan.is_active
                         ? `Next ${format(parseISO(plan.next_date), 'd MMM yyyy')}`
                         : 'Paused'}
@@ -85,9 +75,9 @@ export function PaylaterCard({ mask }: { mask: (value: number) => string }) {
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-sm font-semibold tabular-nums text-foreground">{mask(plan.amount)}</p>
+                  <p className="text-[0.9375rem] font-bold tabular-nums text-foreground">{mask(plan.amount)}</p>
                   {isDue && (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                    <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning">
                       Due
                     </span>
                   )}
@@ -96,10 +86,10 @@ export function PaylaterCard({ mask }: { mask: (value: number) => string }) {
               <Progress
                 value={plan.paid_installments}
                 max={total}
-                className="mt-3 h-1.5"
-                indicatorClassName="bg-sky-500"
+                className="mt-3 h-2"
+                indicatorClassName="bg-primary"
               />
-              <p className="mt-1.5 flex justify-between text-[11px] font-medium tabular-nums text-muted-foreground">
+              <p className="mt-1.5 flex justify-between text-xs font-semibold tabular-nums text-muted-foreground">
                 <span>{plan.paid_installments}/{total} paid</span>
                 <span>{mask(remainingOf(plan))} left</span>
               </p>
@@ -107,6 +97,6 @@ export function PaylaterCard({ mask }: { mask: (value: number) => string }) {
           )
         })}
       </div>
-    </div>
+    </section>
   )
 }

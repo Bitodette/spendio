@@ -1,72 +1,42 @@
-'use client'
-
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { ArrowRight } from 'lucide-react'
-import { WalletIcon } from '@/components/wallet-icon'
-
-const FeaturesSection = dynamic(() => import('./_components/features-section').then((mod) => mod.FeaturesSection), {
-  loading: () => <div className="h-96" />,
-})
-const CtaSection = dynamic(() => import('./_components/cta-section').then((mod) => mod.CtaSection), {
-  loading: () => <div className="h-64" />,
-})
-const Footer = dynamic(() => import('./_components/footer').then((mod) => mod.Footer))
+import { BrandMark } from '@/components/brand-mark'
+import { MonthReportHero } from './_components/month-report-hero'
+import { AccountsSum } from './_components/accounts-sum'
+import { OnePurchase } from './_components/one-purchase'
+import { MakeItYours } from './_components/make-it-yours'
+import { MadeForIndonesia } from './_components/made-for-indonesia'
+import { Closing } from './_components/closing'
+import { SiteFooter } from './_components/site-footer'
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border">
-        <div className="container mx-auto flex h-14 items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center">
-            <WalletIcon className="h-7 w-7 text-primary mt-0.5 -mr-1.5" />
-            <span className="font-brand text-lg font-bold text-foreground relative z-10">Spendio</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/login">
-              <Button variant="ghost" size="sm">Sign in</Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm" className="gap-1.5">
-                Get Started <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
-          </div>
-        </div>
+    <div className="min-h-dvh bg-background">
+      <header className="mx-auto flex h-16 w-full max-w-[1680px] items-center justify-between px-5 sm:h-20 sm:px-8 lg:px-16">
+        <Link href="/" aria-label="Spendio home" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <BrandMark size="lg" />
+        </Link>
+        <nav className="flex items-center gap-1 sm:gap-3" aria-label="Account">
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Sign in
+          </Link>
+          <Button asChild variant="outline" className="hidden sm:inline-flex">
+            <Link href="/register">Create account</Link>
+          </Button>
+        </nav>
       </header>
-
-      <section>
-        <div className="container mx-auto px-4 sm:px-6 pt-16 pb-16 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-24">
-          <div className="mx-auto max-w-xl text-center">
-            <h1 className="font-heading text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Know where every rupiah goes.
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Track spending, set budgets, and hit savings goals without another spreadsheet.
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-              <Link href="/register">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Start for free
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button size="lg" variant="ghost" className="w-full sm:w-auto">
-                  Sign in
-                </Button>
-              </Link>
-            </div>
-            <p className="mt-5 text-xs text-muted-foreground">
-              Free to use. No credit card required.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <FeaturesSection />
-      <CtaSection />
-      <Footer />
+      <main>
+        <MonthReportHero />
+        <AccountsSum />
+        <OnePurchase />
+        <MakeItYours />
+        <MadeForIndonesia />
+        <Closing />
+      </main>
+      <SiteFooter />
     </div>
   )
 }

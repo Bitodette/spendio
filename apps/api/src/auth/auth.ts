@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 import { db } from '../db/client.js'
 import * as schema from '../db/schema.js'
 import { sendEmail } from './email.js'
+import { demoAccountGuard } from '../modules/demo/guard.js'
 
 const secret = process.env.BETTER_AUTH_SECRET
 if (!secret) {
@@ -98,6 +99,11 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,
+  },
+  hooks: {
+    // The shared demo account (DEMO_EMAIL) cannot change its password or
+    // email, or be deleted.
+    before: demoAccountGuard,
   },
   databaseHooks: {
     user: {

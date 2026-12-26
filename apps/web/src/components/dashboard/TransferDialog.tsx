@@ -6,7 +6,9 @@ import { Controller } from 'react-hook-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createTransferSchema, type CreateTransferInput } from '@spendio/shared'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog, DialogBody, DialogContent, DialogFooter, DialogForm, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
@@ -65,132 +67,134 @@ export function TransferDialog({ accounts, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-heading">Transfer Between Accounts</DialogTitle>
+          <DialogTitle>Transfer between accounts</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit(values => transferMutation.mutate(values))} className="space-y-4 pt-2">
-          <div className="space-y-2">
-            <Label>From</Label>
-            <Controller
-              control={control}
-              name="fromId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={value => {
-                    field.onChange(value)
-                    if (getValues('toId') === value) setValue('toId', '')
-                  }}
-                >
-                  <SelectTrigger aria-invalid={Boolean(errors.fromId)}>
-                    <SelectValue placeholder="Source account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts.map(a => (
-                      <SelectItem key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance)})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <FieldError error={errors.fromId} />
-          </div>
+        <DialogForm onSubmit={handleSubmit(values => transferMutation.mutate(values))}>
+          <DialogBody className="space-y-4">
+            <div className="space-y-2">
+              <Label>From</Label>
+              <Controller
+                control={control}
+                name="fromId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={value => {
+                      field.onChange(value)
+                      if (getValues('toId') === value) setValue('toId', '')
+                    }}
+                  >
+                    <SelectTrigger aria-invalid={Boolean(errors.fromId)}>
+                      <SelectValue placeholder="Source account" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts.map(a => (
+                        <SelectItem key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance)})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError error={errors.fromId} />
+            </div>
 
-          <div className="space-y-2">
-            <Label>To</Label>
-            <Controller
-              control={control}
-              name="toId"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger aria-invalid={Boolean(errors.toId)}>
-                    <SelectValue placeholder="Destination account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts.filter(a => a.id !== getValues('fromId')).map(a => (
-                      <SelectItem key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance)})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <FieldError error={errors.toId} />
-          </div>
+            <div className="space-y-2">
+              <Label>To</Label>
+              <Controller
+                control={control}
+                name="toId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger aria-invalid={Boolean(errors.toId)}>
+                      <SelectValue placeholder="Destination account" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts.filter(a => a.id !== getValues('fromId')).map(a => (
+                        <SelectItem key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance)})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError error={errors.toId} />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="transfer-amount">Amount (Rp)</Label>
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field }) => (
-                <MoneyInput
-                  id="transfer-amount"
-                  placeholder="0"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  aria-invalid={Boolean(errors.amount)}
-                />
-              )}
-            />
-            <FieldError error={errors.amount} />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="transfer-amount">Amount (Rp)</Label>
+              <Controller
+                control={control}
+                name="amount"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="transfer-amount"
+                    placeholder="0"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    aria-invalid={Boolean(errors.amount)}
+                  />
+                )}
+              />
+              <FieldError error={errors.amount} />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="transfer-fee">Admin Fee (Rp)</Label>
-            <Controller
-              control={control}
-              name="fee"
-              render={({ field }) => (
-                <MoneyInput
-                  id="transfer-fee"
-                  placeholder="0"
-                  value={field.value}
-                  onValueChange={value => field.onChange(value || '0')}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  aria-invalid={Boolean(errors.fee)}
-                />
-              )}
-            />
-            <FieldError error={errors.fee} />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="transfer-fee">Admin Fee (Rp)</Label>
+              <Controller
+                control={control}
+                name="fee"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="transfer-fee"
+                    placeholder="0"
+                    value={field.value}
+                    onValueChange={value => field.onChange(value || '0')}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    aria-invalid={Boolean(errors.fee)}
+                  />
+                )}
+              />
+              <FieldError error={errors.fee} />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="transfer-date">Date</Label>
-            <Input
-              id="transfer-date"
-              type="date"
-              max={format(new Date(), 'yyyy-MM-dd')}
-              aria-invalid={Boolean(errors.date)}
-              {...register('date')}
-            />
-            <FieldError error={errors.date} />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="transfer-date">Date</Label>
+              <Input
+                id="transfer-date"
+                type="date"
+                max={format(new Date(), 'yyyy-MM-dd')}
+                aria-invalid={Boolean(errors.date)}
+                {...register('date')}
+              />
+              <FieldError error={errors.date} />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="transfer-description">
-              Note <span className="text-muted-foreground">(optional)</span>
-            </Label>
-            <Input
-              id="transfer-description"
-              placeholder="e.g. Transfer to savings"
-              aria-invalid={Boolean(errors.description)}
-              {...register('description')}
-            />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="transfer-description">
+                Note <span className="text-muted-foreground">(optional)</span>
+              </Label>
+              <Input
+                id="transfer-description"
+                placeholder="e.g. Transfer to savings"
+                aria-invalid={Boolean(errors.description)}
+                {...register('description')}
+              />
+            </div>
 
-          <ErrorNotice error={transferMutation.error} className="text-xs" />
-          <FieldError error={errors.root} />
-          <DialogFooter className="gap-2 pt-2">
+            <ErrorNotice error={transferMutation.error} className="text-xs" />
+            <FieldError error={errors.root} />
+          </DialogBody>
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => close(false)}>Cancel</Button>
             <Button type="submit" disabled={transferMutation.isPending}>
               {transferMutation.isPending ? 'Transferring...' : 'Transfer'}
             </Button>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   )

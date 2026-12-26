@@ -30,6 +30,10 @@ export const transactionSummarySchema = z.object({
   income: moneySchema,
   expense: moneySchema,
   net: moneySchema,
+  /** Every row the filters match across all pages, transfers included. */
+  count: z.number().int().nonnegative(),
+  /** How many of `count` are transfer rows (each transfer between two shown accounts is two rows). */
+  transferCount: z.number().int().nonnegative(),
 })
 
 export const transactionListResponseSchema = z.object({
@@ -43,6 +47,16 @@ export const transactionFiltersSchema = cursorPaginationSchema.extend({
   search: z.string().trim().max(200).default(''),
   accountId: uuidSchema.optional(),
   categoryId: uuidSchema.optional(),
+  /** A custom window, both ends inclusive. When either is given it replaces `range`. */
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+  /**
+   * With `categoryId`, also match transactions in its direct subcategories.
+   * Query strings carry 'true' or 'false'; a boolean is accepted too.
+   */
+  withSubcategories: z
+    .union([z.boolean(), z.enum(['true', 'false']).transform(value => value === 'true')])
+    .optional(),
 })
 
 export const createTransactionSchema = z
