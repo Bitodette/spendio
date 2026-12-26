@@ -20,8 +20,10 @@ for arg in "$@"; do
 done
 
 raw="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${SCRIPT_REF}/deploy"
+# AWS-RunShellScript runs this with /bin/sh (dash on Ubuntu), which has no
+# pipefail; keep it POSIX. remote-deploy.sh runs under bash with its own set.
 remote=$(cat <<EOF
-set -euo pipefail
+set -eu
 install -d -m 0755 /opt/spendio
 curl -fsSL --retry 3 "${raw}/compose.api.yaml" -o /opt/spendio/compose.api.yaml
 curl -fsSL --retry 3 "${raw}/remote-deploy.sh" -o /opt/spendio/remote-deploy.sh
