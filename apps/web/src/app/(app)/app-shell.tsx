@@ -9,6 +9,8 @@ import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { queryKeys } from '@/lib/query-keys'
 import { fetchAccountOptions, fetchCategories } from '@/lib/api/transactions'
+import { listRecurring } from '@/lib/api/recurring'
+import { dueNowCount, todayIso } from '@/lib/bills'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -31,6 +33,27 @@ const SECONDARY: NavItem[] = [
   { name: 'Savings', href: '/savings', icon: PiggyBank },
   { name: 'Appearance', href: '/settings', icon: Palette },
 ]
+/**
+ * Bills due today or overdue, on the Recurring item and on More, which holds
+ * it on phones. `decorative` when the control already says the count aloud.
+ */
+function DueBadge({ count, className, decorative }: { count: number; className?: string; decorative?: boolean }) {
+  if (count === 0) return null
+  return (
+    <span
+      aria-hidden={decorative || undefined}
+      className={cn(
+        'inline-flex min-w-5 items-center justify-center rounded-full bg-warning-soft px-1.5 text-[11px] leading-5 font-bold text-warning tabular-nums',
+        className,
+      )}
+    >
+      {!decorative && <span className="sr-only">, </span>}
+      {count}
+      {!decorative && <span className="sr-only"> {count === 1 ? 'bill' : 'bills'} due</span>}
+    </span>
+  )
+}
+
 const DESKTOP: NavItem[] = [PRIMARY[0], PRIMARY[1], SECONDARY[0], PRIMARY[2], SECONDARY[1], SECONDARY[2], SECONDARY[3], SECONDARY[4]]
 
 function isActive(pathname: string, href: string) {
@@ -59,6 +82,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     queryFn: loadOptions,
     enabled: Boolean(user) && addOpen,
   })
+  // Shares its cache with the Recurring page and the dashboard's Bills card.
+  const recurring = useQuery({
+    queryKey: queryKeys.recurring.list,
+    queryFn: listRecurring,
+    enabled: Boolean(user),
+  })
+  const dueCount = dueNowCount(recurring.data ?? [], todayIso())
 
   if (!user) return null
 
@@ -118,7 +148,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   >
                     <item.icon className="h-[1.125rem] w-[1.125rem] shrink-0" />
-                    {item.name === 'Activity' ? 'Transactions' : item.name}
+                    <span className="flex-1">{item.name === 'Activity' ? 'Transactions' : item.name}</span>
+                    {item.href === '/recurring' && <DueBadge count={dueCount} />}
                   </Link>
                 </li>
               )
@@ -201,12 +232,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMoreOpen(true)}
               aria-haspopup="dialog"
+              aria-label={dueCount > 0 ? `More, ${dueCount} ${dueCount === 1 ? 'bill' : 'bills'} due` : undefined}
               className={cn(
                 'flex h-full w-full touch-manipulation flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors',
                 moreActive ? 'text-primary' : 'text-muted-foreground',
               )}
             >
-              <MoreHorizontal className="size-6" />
+              <span className="relative">
+                <MoreHorizontal className="size-6" />
+                <DueBadge count={dueCount} decorative className="absolute -top-1.5 left-4" />
+              </span>
               More
             </button>
           </li>
@@ -238,6 +273,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <item.icon className="size-[1.125rem]" />
                       </span>
                       <span className="flex-1">{item.name}</span>
+                      {item.href === '/recurring' && <DueBadge count={dueCount} />}
                       <ChevronRight className="size-4 text-muted-foreground" />
                     </Link>
                   </li>

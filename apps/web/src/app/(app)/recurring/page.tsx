@@ -1,14 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import {
-  Pause, Pencil, Play, Plus, Repeat, Trash2,
+  BellRing, Pause, Pencil, Play, Plus, Repeat, Trash2,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import {
-  createRecurring, deleteRecurring, isPaidOff, listRecurring, postDueRecurring,
+  createRecurring, deleteRecurring, isPaidOff, listRecurring,
   setRecurringActive, updateRecurring, type RecurringInput, type RecurringRow,
 } from '@/lib/api/recurring'
 import { listAccountOptions, type AccountOptionRow } from '@/lib/api/accounts'
@@ -20,6 +20,8 @@ import { ErrorNotice } from '@/components/ui/error-notice'
 import { InlineConfirm } from '@/components/ui/inline-confirm'
 import { SuccessNotice } from '@/components/ui/success-notice'
 import { RecurringFormDialog } from '@/components/forms/recurring-form-dialog'
+import { billStatus, billStatusLabel, billTitle, needsAction, payVerb, todayIso } from '@/lib/bills'
+import { useBillActions } from '@/lib/use-bill-actions'
 import { cn, formatCurrency } from '@/lib/utils'
 
 const FREQUENCY_LABELS: Record<string, string> = {
@@ -35,7 +37,6 @@ export default function RecurringPage() {
   const [editing, setEditing] = useState<RecurringRow | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const generatedRef = useRef(false)
 
   useEffect(() => {
     if (!notice) return
@@ -65,6 +66,7 @@ export default function RecurringPage() {
     (accountsQuery.isError && !accountsQuery.data) ||
     (categoriesQuery.isError && !categoriesQuery.data)
   const loading = itemsQuery.isPending || accountsQuery.isPending || categoriesQuery.isPending
+  const bills = useBillActions(accounts)
 
   const saveMutation = useMutation({
     mutationFn: async (input: RecurringInput) => {
@@ -98,24 +100,6 @@ export default function RecurringPage() {
       await invalidateRecurringQueries(queryClient)
     },
   })
-
-  const generateMutation = useMutation({
-    mutationFn: async (due: RecurringRow[]) => {
-      await postDueRecurring(due)
-    },
-    onSettled: () => invalidateRecurringQueries(queryClient),
-  })
-  const generateDue = generateMutation.mutate
-
-  useEffect(() => {
-    const allItems = itemsQuery.data
-    if (!allItems || generatedRef.current) return
-    generatedRef.current = true
-
-    const today = format(new Date(), 'yyyy-MM-dd')
-    const due = allItems.filter(i => i.is_active && i.next_date <= today)
-    if (due.length) generateDue(due)
-  }, [itemsQuery.data, generateDue])
 
   function openCreate() {
     saveMutation.reset()
@@ -187,9 +171,10 @@ export default function RecurringPage() {
     )
   }
 
+  const today = todayIso()
   const activeCount = items.filter(i => i.is_active).length
   const pausedCount = items.length - activeCount
-  const today = format(new Date(), 'yyyy-MM-dd')
+  const dueCount = items.filter(i => needsAction(billStatus(i, today))).length
 
   return (
     <div className="space-y-6">
@@ -197,10 +182,7 @@ export default function RecurringPage() {
         <div className="contents">
           <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Recurring</h1>
           <p className="col-span-2 row-start-2 text-sm text-muted-foreground">
-            Automate bills and income that repeat on a schedule
-            {generateMutation.isPending && (
-              <span className="ml-2 text-primary">Generating due transactions…</span>
-            )}
+            Bills and income that repeat. Nothing is recorded until you pay or receive it.
           </p>
         </div>
         <Button onClick={openCreate} className="col-start-2 row-start-1 shrink-0" disabled={optionsUnavailable}>
@@ -219,13 +201,12 @@ export default function RecurringPage() {
         />
       )}
 
-      {(deleteMutation.error || toggleMutation.error || generateMutation.error) && (
-        <ErrorNotice
-          error={deleteMutation.error ?? toggleMutation.error ?? generateMutation.error}
-        />
+      {(deleteMutation.error || toggleMutation.error) && (
+        <ErrorNotice error={deleteMutation.error ?? toggleMutation.error} />
       )}
 
       <SuccessNotice message={notice} />
+      {bills.notice}
 
       <section>
         <div className="mb-2 flex items-end justify-between gap-3">
@@ -237,6 +218,18 @@ export default function RecurringPage() {
           </p>
         </div>
         <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
+            <div className="flex items-center gap-2 sm:mb-2">
+              <BellRing className={cn('h-3.5 w-3.5', dueCount > 0 ? 'text-warning' : 'text-muted-foreground')} aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">Due now</p>
+            </div>
+            <p className={cn(
+              'truncate text-base font-extrabold tabular-nums sm:text-2xl',
+              dueCount > 0 ? 'text-warning' : 'text-foreground',
+            )}>
+              {dueCount}
+            </p>
+          </div>
           <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
             <div className="flex items-center gap-2 sm:mb-2">
               <Play className="h-3.5 w-3.5 text-income" aria-hidden="true" />
@@ -255,15 +248,6 @@ export default function RecurringPage() {
               {pausedCount}
             </p>
           </div>
-          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
-            <div className="flex items-center gap-2 sm:mb-2">
-              <Repeat className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm text-muted-foreground">Total</p>
-            </div>
-            <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
-              {items.length}
-            </p>
-          </div>
         </div>
       </section>
 
@@ -274,7 +258,7 @@ export default function RecurringPage() {
               Your recurring transactions
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Pause a rule to stop it without losing its schedule.
+              Pay early or late, skip one, or pause a rule without losing its schedule.
             </p>
           </div>
         </div>
@@ -286,7 +270,7 @@ export default function RecurringPage() {
             </div>
             <p className="text-sm font-medium text-foreground">No recurring transactions yet</p>
             <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-              Set up a rule for rent, subscriptions, or salary and let Spendio record it for you.
+              Add rent, subscriptions or salary. Spendio reminds you when each one is due and records it when you pay.
             </p>
             <Button
               onClick={openCreate}
@@ -303,8 +287,12 @@ export default function RecurringPage() {
             {items.map(item => {
               const acc = accounts.find(a => a.id === item.account_id)
               const cat = categories.find(c => c.id === item.category_id)
-              const title = item.description?.trim() || cat?.name || 'Recurring transaction'
-              const isDue = item.is_active && item.next_date <= today
+              const title = billTitle(item, cat?.name)
+              const status = billStatus(item, today)
+              const urgent = needsAction(status)
+              const canPay = status.state !== 'paused' && status.state !== 'done'
+              const canSkip = canPay && item.total_installments === null &&
+                (urgent || status.state === 'soon')
               const isConfirming = confirmingId === item.id
               const isToggling = toggleMutation.isPending && toggleMutation.variables?.id === item.id
               const paidOff = isPaidOff(item)
@@ -341,29 +329,32 @@ export default function RecurringPage() {
                           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                             {FREQUENCY_LABELS[item.frequency]}
                           </span>
-                          <span className={cn(
-                            'rounded-full px-2 py-0.5 text-[11px] font-medium',
-                            item.is_active
-                              ? 'bg-income-soft text-income'
-                              : 'bg-muted text-muted-foreground',
-                          )}>
-                            {paidOff ? 'Paid off' : item.is_active ? 'Active' : 'Paused'}
-                          </span>
                           {item.total_installments !== null && (
-                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums">
+                            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                               Installment {item.paid_installments}/{item.total_installments}
-                            </span>
-                          )}
-                          {isDue && (
-                            <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
-                              Due
                             </span>
                           )}
                         </div>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {acc?.name || 'Unknown account'}
                           {cat ? `, ${cat.name}` : ''}
-                          {paidOff ? '' : `. Next on ${format(parseISO(item.next_date), 'd MMM yyyy')}`}
+                        </p>
+                        <p className="mt-1 truncate text-xs text-muted-foreground tabular-nums">
+                          <span className={cn(
+                            urgent ? 'rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning' : 'font-medium text-foreground',
+                          )}>
+                            {billStatusLabel(item, status)}
+                            {status.state === 'overdue' || status.state === 'soon'
+                              ? `, ${format(parseISO(item.next_date), 'd MMM')}`
+                              : ''}
+                          </span>
+                          {item.last_payment && (
+                            <span className={urgent ? 'ml-2' : undefined}>
+                              {urgent ? '' : ', '}
+                              {item.type === 'income' ? 'last received' : 'last paid'}{' '}
+                              {formatCurrency(item.last_payment.amount)} on {format(parseISO(item.last_payment.date), 'd MMM')}
+                            </span>
+                          )}
                         </p>
                         {item.total_installments !== null && (
                           <div className="mt-2 flex items-center gap-2">
@@ -390,9 +381,10 @@ export default function RecurringPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 sm:justify-end">
+                    {/* Phones: amount and icons, then Pay and Skip on a row of their own. */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-end">
                       <p className={cn(
-                        'shrink-0 text-sm font-semibold tabular-nums',
+                        'order-1 shrink-0 text-sm font-semibold tabular-nums',
                         item.is_active
                           ? item.type === 'expense'
                             ? 'text-expense'
@@ -402,7 +394,33 @@ export default function RecurringPage() {
                         {item.type === 'expense' ? '\u2212' : '+'}{formatCurrency(item.amount)}
                       </p>
 
-                      <div className="flex shrink-0 items-center gap-0.5">
+                      {canPay && (
+                        <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:w-auto">
+                          {canSkip && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-muted-foreground"
+                              aria-label={`Skip ${title} due ${format(parseISO(item.next_date), 'd MMM')}`}
+                              onClick={() => bills.skip(item, title)}
+                              disabled={bills.isSkipping(item.id)}
+                            >
+                              Skip
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 sm:flex-none"
+                            aria-label={`${payVerb(item)} ${title}`}
+                            onClick={() => bills.startPay(item, title)}
+                            disabled={accounts.length === 0}
+                          >
+                            {payVerb(item)}
+                          </Button>
+                        </div>
+                      )}
+                      <div className="order-2 flex shrink-0 items-center gap-0.5 sm:order-3">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -447,7 +465,7 @@ export default function RecurringPage() {
                     <InlineConfirm
                       className="mt-3"
                       title={`Delete “${title}”?`}
-                      description="Future transactions will no longer be generated. Transactions already posted are kept."
+                      description="Its schedule and reminders stop. Payments already recorded are kept."
                       onCancel={() => setConfirmingId(null)}
                       onConfirm={() => handleDelete(item.id)}
                       isPending={deleteMutation.isPending && deleteMutation.variables === item.id}
@@ -473,6 +491,7 @@ export default function RecurringPage() {
         isPending={saveMutation.isPending}
         error={saveMutation.error}
       />
+      {bills.dialog}
     </div>
   )
 }

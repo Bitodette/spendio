@@ -37,10 +37,14 @@ export function invalidateCategoryQueries(queryClient: QueryClient) {
   ])
 }
 
-/** A transaction mutation changes balances, dashboard totals, and budget spending. */
+/**
+ * A transaction mutation changes balances, dashboard totals, and budget
+ * spending. Deleting a bill's latest payment also reopens that bill.
+ */
 export function invalidateTransactionQueries(queryClient: QueryClient) {
   return invalidate(queryClient, [
     queryKeys.transactions.all,
+    queryKeys.recurring.all,
     queryKeys.accounts.all,
     queryKeys.budgets.all,
     queryKeys.dashboard,

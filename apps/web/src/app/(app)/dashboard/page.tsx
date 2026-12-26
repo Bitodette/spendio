@@ -8,6 +8,7 @@ import { id as idLocale } from 'date-fns/locale'
 import { ArrowRightLeft, Download, Plus, WalletCards } from 'lucide-react'
 import { BalanceCard } from '@/components/dashboard/BalanceCard'
 import { AccountsCard } from '@/components/dashboard/AccountsCard'
+import { BillsCard } from '@/components/dashboard/BillsCard'
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { TransferDialog } from '@/components/dashboard/TransferDialog'
 import { TransactionDialog } from '@/components/transactions/TransactionDialog'
@@ -249,6 +250,10 @@ export default function DashboardPage() {
         </div>
 
         <div className="contents xl:flex xl:flex-col xl:gap-6">
+          {/* Same order as the balance, so on phones it follows it by DOM order. */}
+          <div className="order-1 empty:hidden xl:order-none">
+            <BillsCard categories={categories} hidden={hideBalance} />
+          </div>
           <div className="order-3 xl:order-none">
             <AccountsCard accounts={accounts} hidden={hideBalance} />
           </div>

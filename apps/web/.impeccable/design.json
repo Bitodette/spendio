@@ -496,6 +496,7 @@
       "Do open the landing page on the live month sentence, re-derived from the sample year whenever the month changes.",
       "Do keep public sections inside the 1680px frame, and alternate their layouts so no two neighbours share an arrangement.",
       "Do show paylater beside the balance as what is still to pay, never subtracted from it.",
+      "Do treat recurring rules as bills: nothing is recorded until the person taps Pay (Receive for income) and confirms the amount, account and date. Each payment offers Undo.",
       "Do let the form lead on the auth pages. The evidence sentence (1.625rem) stays smaller than the form heading (2rem).",
       "Do route the public primary action through `TryDemoButton`, and swap its outline partner so no label appears twice when the demo is off."
     ],

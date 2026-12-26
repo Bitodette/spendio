@@ -228,7 +228,7 @@ The palette is cool slate neutrals with one user-chosen accent and a few colours
 
 ### Meaning colours
 - **Income** (#147a3a, dark #4ade80): income amounts, always with "+", and income bars.
-- **Warning** (#a16207, dark #fbbf24): budget pace running ahead.
+- **Warning** (#a16207, dark #fbbf24): budget pace running ahead, and bills that are due today or overdue (their status text, the Due now count, and the `bg-warning-soft` count badge on Recurring and on the More tab). A bill that is only coming up stays muted.
 - **Danger** (#dc2626, dark #f87171): overspent budgets, negative balances, negative net and savings rate, errors and destructive actions.
 
 ### Named Rules
@@ -266,9 +266,9 @@ On the public pages the type steps up, still in one family and still 800 for any
 
 - **Spacing:** Tailwind's spacing scale with a base of 0.25rem. Compact density (`data-density="compact"`) changes the base to 0.2125rem, which scales every padding and gap at once. Cards pad 1rem (1.25rem from 640px on hero and Insights cards). Sections stack 1.5rem apart, and desktop columns sit 2rem apart.
 - **Page gutters:** 1rem on phones, 1.5rem from 640px, and 2.5rem from 1024px. Main content has 8rem of bottom padding on phones to clear the tab bar.
-- **Phones (under 1024px):** a sticky top bar (the wordmark, plus the initial, which opens Appearance), one column, and a fixed bottom tab bar: Home, Activity, a raised Add, Budgets, More. More opens a sheet listing Insights, Accounts, Categories, Recurring, Savings and Appearance. The phone layout is approved and frozen.
+- **Phones (under 1024px):** a sticky top bar (the wordmark, plus the initial, which opens Appearance), one column, and a fixed bottom tab bar: Home, Activity, a raised Add, Budgets, More. More opens a sheet listing Insights, Accounts, Categories, Recurring, Savings and Appearance. The phone layout is approved and frozen. Two later additions were approved with the bills feature: the Bills card under the quick actions, shown only when a bill is due within a week, and the due count on More.
 - **Desktop (1024px and up):** a fixed 15rem sidebar holding the brand, a full-width Add transaction button, the navigation, and Appearance and the account at the foot. The content area is full width, capped at 1920px. A narrower cap (max-w-6xl) was rejected by the owner.
-- **Dashboard:** one column in the phone order until 1280px, then two columns (1.55fr / 1fr). The left column holds the balance, quick actions, spending trend and recent transactions. The right column holds accounts, spending by category, savings and paylater.
+- **Dashboard:** one column in the phone order until 1280px, then two columns (1.55fr / 1fr). The left column holds the balance, quick actions, spending trend and recent transactions. The right column holds bills (when any are due within a week), accounts, spending by category, savings and paylater.
 - **Insights:** a summary strip with a headline sentence, then cash flow, the category explorer, patterns (calendar, weekday, biggest, frequent) and health (balances, budgets, outlook). Cards stack on phones and form a 1.6fr / 1fr grid from 1280px.
 - **Transactions on desktop:** a table with a right-hand detail panel. Phones keep the grouped list and the detail sheet.
 - **Management pages** (accounts, savings, budgets, categories, recurring): card grids that grow to 2, 3 or 4 columns. Accounts go 2, then 3 at 1280px, then 4 at 1536px. Savings go 2, then 3 at 1536px. Budgets, categories and recurring go to 2 at 1536px.
@@ -393,6 +393,7 @@ The heading and sub, then error, fields, the full-width primary submit (its labe
 - **Do** open the landing page on the live month sentence, re-derived from the sample year whenever the month changes.
 - **Do** keep public sections inside the 1680px frame, and alternate their layouts so no two neighbours share an arrangement.
 - **Do** show paylater beside the balance as what is still to pay, never subtracted from it.
+- **Do** treat recurring rules as bills: nothing is recorded until the person taps Pay (Receive for income) and confirms the amount, account and date. Each payment offers Undo.
 - **Do** let the form lead on the auth pages. The evidence sentence (1.625rem) stays smaller than the form heading (2rem).
 - **Do** route the public primary action through `TryDemoButton`, and swap its outline partner so no label appears twice when the demo is off.
 

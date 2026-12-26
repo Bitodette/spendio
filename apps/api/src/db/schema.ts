@@ -156,9 +156,13 @@ export const transactions = pgTable('transactions', {
   amount: numeric('amount', { precision: 16, scale: 2 }).notNull(),
   description: text('description'),
   date: date('date', { mode: 'string' }).notNull(),
+  /** Set when the transaction pays a recurring bill: the rule, and the due date it settled. */
+  recurringId: uuid('recurring_id').references((): AnyPgColumn => recurringTransactions.id, { onDelete: 'set null' }),
+  recurringDueDate: date('recurring_due_date', { mode: 'string' }),
   ...timestamps,
 }, table => [
   index('transactions_user_date_idx').on(table.userId, table.date.desc()),
+  index('transactions_recurring_idx').on(table.recurringId, table.recurringDueDate.desc()),
   index('transactions_user_account_idx').on(table.userId, table.accountId),
   index('transactions_user_category_idx').on(table.userId, table.categoryId),
   check('transactions_type_check', sql`${table.type} in ('income', 'expense')`),
