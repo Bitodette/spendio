@@ -84,13 +84,20 @@ script turns the unit back on.
          "Condition": {
            "StringEquals": {
              "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-             "token.actions.githubusercontent.com:sub": "repo:Bitodette/spendio:environment:production"
+             "token.actions.githubusercontent.com:sub": "repo:Bitodette@87261798/spendio@1440738683:environment:production"
            }
          }
        }
      ]
    }
    ```
+
+   The repository uses GitHub's immutable OIDC subject, which carries the
+   owner and repository IDs (`Bitodette@87261798/spendio@1440738683`), so a
+   renamed or re-created repository with the same name cannot assume the role.
+   The plain `repo:Bitodette/spendio:...` form is refused with "Not authorized
+   to perform sts:AssumeRoleWithWebIdentity". To see the prefix GitHub sends:
+   `gh api repos/Bitodette/spendio/actions/oidc/customization/sub`.
 
 3. Attach an inline policy that allows Run Command on this instance only:
 
