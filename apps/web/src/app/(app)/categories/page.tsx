@@ -84,6 +84,9 @@ export default function CategoriesPage() {
     income: categories.filter(c => c.type === 'income').length,
   }
 
+  // The wide layout's first column holds the first half, rounded up.
+  const half = Math.ceil(filteredParents.length / 2)
+
   const toggleExpand = (id: string) => {
     const next = new Set(expandedParents)
     if (next.has(id)) next.delete(id)
@@ -221,158 +224,168 @@ export default function CategoriesPage() {
               </Button>
             </div>
           ) : (
-            // Wide screens: two columns, so a row's actions stay near its name.
-            <div className="2xl:grid 2xl:grid-cols-2 2xl:items-start">
-              {filteredParents.map(parent => {
-                const children = childrenMap[parent.id] || []
-                const isExpanded = expandedParents.has(parent.id)
-                const color = parent.color || '#3B82F6'
+            // Wide screens: two columns, so a row's actions stay near its name. Each column runs top to
+            // bottom on its own (the first half, then the rest), so opening a group moves only the rows
+            // under it, never the row beside it.
+            <div className="2xl:grid 2xl:grid-cols-2">
+              {[filteredParents.slice(0, half), filteredParents.slice(half)].map((column, columnIndex) => (
+                <div key={columnIndex} className={cn(columnIndex === 0 && '2xl:border-r 2xl:border-border')}>
+                  {column.map(parent => {
+                    const children = childrenMap[parent.id] || []
+                    const isExpanded = expandedParents.has(parent.id)
+                    const color = parent.color || '#3B82F6'
 
-                return (
-                  <div key={parent.id} className="border-b border-border last:border-b-0 2xl:odd:border-r 2xl:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
-                    <div className="flex min-h-16 items-center gap-1 py-2 pr-2 pl-4 sm:gap-2">
-                      {/* With subcategories, the name itself expands the group: a big target, no extra column. */}
-                      {(() => {
-                        const label = (
-                          <>
-                            <CategoryGlyph name={parent.name} type={parent.type} color={color} />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{parent.name}</span>
-                              <span className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
-                                {children.length > 0
-                                  ? `${children.length} ${children.length === 1 ? 'subcategory' : 'subcategories'}`
-                                  : 'Top-level category'}
-                                {children.length > 0 && (
-                                  <ChevronDown
-                                    className={cn('size-4 transition-transform', !isExpanded && '-rotate-90')}
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </span>
-                            </span>
-                          </>
-                        )
-                        return children.length > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleExpand(parent.id)}
-                            aria-expanded={isExpanded}
-                            className="-my-2 -ml-2 flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-xl py-2 pl-2 text-left transition-colors hover:bg-muted"
-                          >
-                            {label}
-                          </button>
-                        ) : (
-                          <div className="flex min-w-0 flex-1 items-center gap-3">{label}</div>
-                        )
-                      })()}
-
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <button
-                          type="button"
-                          aria-label={`Add subcategory to ${parent.name}`}
-                          title="Add subcategory"
-                          onClick={() => openAddDialog(parent.id)}
-                          className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
-                        >
-                          <Plus className="size-5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Edit ${parent.name}`}
-                          title="Edit"
-                          onClick={() => openEditDialog(parent)}
-                          className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
-                        >
-                          <Pencil className="size-[1.125rem]" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${parent.name}`}
-                          title="Delete"
-                          onClick={() => {
-                            deleteMutation.reset()
-                            setConfirmingId(parent.id)
-                          }}
-                          className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <Trash2 className="size-[1.125rem]" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {confirmingId === parent.id && (
-                      <div className="px-3 pb-3 sm:pl-14">
-                        <InlineConfirm
-                          title={`Delete “${parent.name}”?`}
-                          description={
-                            children.length > 0
-                              ? `Its ${children.length === 1 ? 'subcategory' : 'subcategories'} will move to the top level, and related transactions will become uncategorized.`
-                              : 'Related transactions will keep their history but become uncategorized.'
-                          }
-                          onCancel={() => setConfirmingId(null)}
-                          onConfirm={() => handleDelete(parent.id)}
-                          isPending={deleteMutation.isPending && deleteMutation.variables === parent.id}
-                        />
-                      </div>
-                    )}
-
-                    {isExpanded && children.length > 0 && (
-                      <div className="ml-9 border-l border-border sm:ml-12">
-                        {children.map(child => {
-                          const childColor = child.color || color
-                          return (
-                            <div key={child.id}>
-                              <div className="flex min-h-13 items-center gap-3 py-1 pr-2 pl-3">
-                                <span
-                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                  style={{ backgroundColor: childColor }}
-                                  aria-hidden="true"
-                                />
-                                <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-foreground">
-                                  {child.name}
+                    return (
+                      <div
+                        key={parent.id}
+                        // The first column's last row keeps its rule below 1536px, where the second column follows it.
+                        className={cn('border-b border-border', columnIndex === 0 ? '2xl:last:border-b-0' : 'last:border-b-0')}
+                      >
+                        <div className="flex min-h-16 items-center gap-1 py-2 pr-2 pl-4 sm:gap-2">
+                          {/* With subcategories, the name itself expands the group: a big target, no extra column. */}
+                          {(() => {
+                            const label = (
+                              <>
+                                <CategoryGlyph name={parent.name} type={parent.type} color={color} />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{parent.name}</span>
+                                  <span className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
+                                    {children.length > 0
+                                      ? `${children.length} ${children.length === 1 ? 'subcategory' : 'subcategories'}`
+                                      : 'Top-level category'}
+                                    {children.length > 0 && (
+                                      <ChevronDown
+                                        className={cn('size-4 transition-transform', !isExpanded && '-rotate-90')}
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
                                 </span>
-                                <div className="flex shrink-0 items-center gap-0.5">
-                                  <button
-                                    type="button"
-                                    aria-label={`Edit ${child.name}`}
-                                    title="Edit"
-                                    onClick={() => openEditDialog(child)}
-                                    className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
-                                  >
-                                    <Pencil className="size-[1.125rem]" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    aria-label={`Delete ${child.name}`}
-                                    title="Delete"
-                                    onClick={() => {
-                                      deleteMutation.reset()
-                                      setConfirmingId(child.id)
-                                    }}
-                                    className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-destructive/10 hover:text-destructive"
-                                  >
-                                    <Trash2 className="size-[1.125rem]" />
-                                  </button>
+                              </>
+                            )
+                            return children.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => toggleExpand(parent.id)}
+                                aria-expanded={isExpanded}
+                                className="-my-2 -ml-2 flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-xl py-2 pl-2 text-left transition-colors hover:bg-muted"
+                              >
+                                {label}
+                              </button>
+                            ) : (
+                              <div className="flex min-w-0 flex-1 items-center gap-3">{label}</div>
+                            )
+                          })()}
+
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <button
+                              type="button"
+                              aria-label={`Add subcategory to ${parent.name}`}
+                              title="Add subcategory"
+                              onClick={() => openAddDialog(parent.id)}
+                              className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
+                            >
+                              <Plus className="size-5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Edit ${parent.name}`}
+                              title="Edit"
+                              onClick={() => openEditDialog(parent)}
+                              className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
+                            >
+                              <Pencil className="size-[1.125rem]" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${parent.name}`}
+                              title="Delete"
+                              onClick={() => {
+                                deleteMutation.reset()
+                                setConfirmingId(parent.id)
+                              }}
+                              className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <Trash2 className="size-[1.125rem]" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {confirmingId === parent.id && (
+                          <div className="px-3 pb-3 sm:pl-14">
+                            <InlineConfirm
+                              title={`Delete “${parent.name}”?`}
+                              description={
+                                children.length > 0
+                                  ? `Its ${children.length === 1 ? 'subcategory' : 'subcategories'} will move to the top level, and related transactions will become uncategorized.`
+                                  : 'Related transactions will keep their history but become uncategorized.'
+                              }
+                              onCancel={() => setConfirmingId(null)}
+                              onConfirm={() => handleDelete(parent.id)}
+                              isPending={deleteMutation.isPending && deleteMutation.variables === parent.id}
+                            />
+                          </div>
+                        )}
+
+                        {isExpanded && children.length > 0 && (
+                          <div className="ml-9 border-l border-border sm:ml-12">
+                            {children.map(child => {
+                              const childColor = child.color || color
+                              return (
+                                <div key={child.id}>
+                                  <div className="flex min-h-13 items-center gap-3 py-1 pr-2 pl-3">
+                                    <span
+                                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                      style={{ backgroundColor: childColor }}
+                                      aria-hidden="true"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-foreground">
+                                      {child.name}
+                                    </span>
+                                    <div className="flex shrink-0 items-center gap-0.5">
+                                      <button
+                                        type="button"
+                                        aria-label={`Edit ${child.name}`}
+                                        title="Edit"
+                                        onClick={() => openEditDialog(child)}
+                                        className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
+                                      >
+                                        <Pencil className="size-[1.125rem]" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        aria-label={`Delete ${child.name}`}
+                                        title="Delete"
+                                        onClick={() => {
+                                          deleteMutation.reset()
+                                          setConfirmingId(child.id)
+                                        }}
+                                        className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-destructive/10 hover:text-destructive"
+                                      >
+                                        <Trash2 className="size-[1.125rem]" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                  {confirmingId === child.id && (
+                                    <InlineConfirm
+                                      title={`Delete “${child.name}”?`}
+                                      description="Related transactions will keep their history but become uncategorized."
+                                      className="mx-3 mb-3"
+                                      onCancel={() => setConfirmingId(null)}
+                                      onConfirm={() => handleDelete(child.id)}
+                                      isPending={deleteMutation.isPending && deleteMutation.variables === child.id}
+                                    />
+                                  )}
                                 </div>
-                              </div>
-                              {confirmingId === child.id && (
-                                <InlineConfirm
-                                  title={`Delete “${child.name}”?`}
-                                  description="Related transactions will keep their history but become uncategorized."
-                                  className="mx-3 mb-3"
-                                  onCancel={() => setConfirmingId(null)}
-                                  onConfirm={() => handleDelete(child.id)}
-                                  isPending={deleteMutation.isPending && deleteMutation.variables === child.id}
-                                />
-                              )}
-                            </div>
-                          )
-                        })}
+                              )
+                            })}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                )
-              })}
+                    )
+                  })}
+                </div>
+              ))}
             </div>
           )}
         </div>

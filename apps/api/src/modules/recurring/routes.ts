@@ -1,18 +1,22 @@
 import { Router } from 'express'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   createRecurringSchema,
+  payRecurringSchema,
   postRecurringResponseSchema,
   recurringDtoSchema,
   recurringListResponseSchema,
+  recurringPaymentsQuerySchema,
+  recurringPaymentsResponseSchema,
+  skipRecurringSchema,
   updateRecurringSchema,
 } from '@spendio/shared'
 import { parseResponse } from '../../lib/response.js'
 import { db } from '../../db/client.js'
-import { accounts, categories, recurringTransactions, type RecurringTransaction } from '../../db/schema.js'
+import { accounts, recurringTransactions, transactions, type RecurringTransaction } from '../../db/schema.js'
 import { requireAuth } from '../../auth/middleware.js'
-import { nextFrequencyDate, todayIso } from '../../lib/dates.js'
+import { todayIso } from '../../lib/dates.js'
 import { iso } from '../../lib/dto.js'
 import { conflict, notFound, unprocessable } from '../../lib/http-error.js'
 import {
@@ -20,6 +24,7 @@ import {
   createTransactionRecord,
   lockAccounts,
 } from '../transactions/service.js'
+import { planPayment, planSkip } from './billing.js'
 
 export const recurringRouter = Router()
 recurringRouter.use(requireAuth)
@@ -36,7 +41,58 @@ async function assertAccount(tx: RecurringExecutor, userId: string, accountId: s
   if (!row) throw notFound('Account')
 }
 
-function toRecurringDto(row: RecurringTransaction) {
+interface LastPayment {
+  transactionId: string
+  date: string
+  amount: string
+  dueDate: string
+}
+
+/** The latest payment of each rule, by the due date it settled. */
+async function lastPayments(
+  executor: typeof db | RecurringExecutor,
+  userId: string,
+  ruleIds: string[],
+): Promise<Map<string, LastPayment>> {
+  if (ruleIds.length === 0) return new Map()
+  const rows = await executor
+    .selectDistinctOn([transactions.recurringId], {
+      recurringId: transactions.recurringId,
+      transactionId: transactions.id,
+      date: transactions.date,
+      amount: transactions.amount,
+      dueDate: transactions.recurringDueDate,
+    })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), inArray(transactions.recurringId, ruleIds)))
+    .orderBy(transactions.recurringId, desc(transactions.recurringDueDate), desc(transactions.createdAt))
+
+  const payments = new Map<string, LastPayment>()
+  for (const row of rows) {
+    if (!row.recurringId || !row.dueDate) continue
+    payments.set(row.recurringId, {
+      transactionId: row.transactionId,
+      date: row.date,
+      amount: row.amount,
+      dueDate: row.dueDate,
+    })
+  }
+  return payments
+}
+
+async function lockRule(tx: RecurringExecutor, userId: string, id: string): Promise<RecurringTransaction> {
+  const [rule] = await tx
+    .select()
+    .from(recurringTransactions)
+    .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, id)))
+    .limit(1)
+    .for('update')
+
+  if (!rule) throw notFound('Recurring transaction')
+  return rule
+}
+
+function toRecurringDto(row: RecurringTransaction, lastPayment: LastPayment | null = null) {
   return {
     id: row.id,
     userId: row.userId,
@@ -50,6 +106,7 @@ function toRecurringDto(row: RecurringTransaction) {
     isActive: row.isActive,
     totalInstallments: row.totalInstallments,
     paidInstallments: row.paidInstallments,
+    lastPayment,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
   }
@@ -63,7 +120,45 @@ recurringRouter.get('/', async (req, res) => {
     .where(eq(recurringTransactions.userId, userId))
     .orderBy(asc(recurringTransactions.nextDate))
 
-  res.json(parseResponse(recurringListResponseSchema, rows.map(toRecurringDto)))
+  const payments = await lastPayments(db, userId, rows.map(row => row.id))
+  res.json(
+    parseResponse(
+      recurringListResponseSchema,
+      rows.map(row => toRecurringDto(row, payments.get(row.id) ?? null)),
+    ),
+  )
+})
+
+/**
+ * Bill payments whose due date falls in [from, to], for the Recurring page's
+ * month calendar. Declared before `/:id` so "payments" is not read as an id.
+ */
+recurringRouter.get('/payments', async (req, res) => {
+  const userId = req.auth!.user.id
+  const range = recurringPaymentsQuerySchema.parse(req.query)
+
+  const rows = await db
+    .select({
+      transactionId: transactions.id,
+      recurringId: transactions.recurringId,
+      accountId: transactions.accountId,
+      type: transactions.type,
+      amount: transactions.amount,
+      date: transactions.date,
+      dueDate: transactions.recurringDueDate,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        isNotNull(transactions.recurringId),
+        gte(transactions.recurringDueDate, range.from),
+        lte(transactions.recurringDueDate, range.to),
+      ),
+    )
+    .orderBy(asc(transactions.recurringDueDate), asc(transactions.createdAt))
+
+  res.json(parseResponse(recurringPaymentsResponseSchema, rows))
 })
 
 recurringRouter.get('/:id', async (req, res) => {
@@ -77,7 +172,8 @@ recurringRouter.get('/:id', async (req, res) => {
     .limit(1)
 
   if (!row) throw notFound('Recurring transaction')
-  res.json(parseResponse(recurringDtoSchema, toRecurringDto(row)))
+  const payments = await lastPayments(db, userId, [row.id])
+  res.json(parseResponse(recurringDtoSchema, toRecurringDto(row, payments.get(row.id) ?? null)))
 })
 
 recurringRouter.post('/', async (req, res) => {
@@ -177,7 +273,8 @@ recurringRouter.patch('/:id', async (req, res) => {
     return updated
   })
 
-  res.json(parseResponse(recurringDtoSchema, toRecurringDto(row)))
+  const payments = await lastPayments(db, userId, [row.id])
+  res.json(parseResponse(recurringDtoSchema, toRecurringDto(row, payments.get(row.id) ?? null)))
 })
 
 recurringRouter.delete('/:id', async (req, res) => {
@@ -194,77 +291,64 @@ recurringRouter.delete('/:id', async (req, res) => {
 })
 
 /**
- * Posts one due rule. The rule row is locked, the transaction is inserted, the
- * balance is changed, and `next_date` advances in a single database
- * transaction — a retry cannot double-post and a failure cannot move money
- * without recording it.
+ * Pays one bill (receives it, for income): records the transaction on the
+ * account, changes the balance and moves the rule to its next due date, all
+ * in one database transaction. Bills can be paid early or late; nothing is
+ * recorded until the person does this.
  */
-recurringRouter.post('/:id/post', async (req, res) => {
+recurringRouter.post('/:id/pay', async (req, res) => {
   const userId = req.auth!.user.id
   const id = z.string().uuid().parse(req.params.id)
-  const today = todayIso()
+  const input = payRecurringSchema.parse(req.body ?? {})
 
   const result = await db.transaction(async tx => {
-    const [rule] = await tx
-      .select()
-      .from(recurringTransactions)
-      .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, id)))
-      .limit(1)
-      .for('update')
+    const rule = await lockRule(tx, userId, id)
+    const plan = planPayment(rule, input, todayIso())
 
-    if (!rule) throw notFound('Recurring transaction')
-    if (!rule.isActive) {
-      throw conflict('RECURRING_INACTIVE', 'This recurring transaction is inactive')
-    }
-    if (rule.nextDate > today) {
-      throw conflict('RECURRING_NOT_DUE', 'This recurring transaction is not due yet')
-    }
-    const isInstallment = rule.totalInstallments !== null
-    if (isInstallment && rule.paidInstallments >= rule.totalInstallments!) {
-      throw conflict('INSTALLMENTS_COMPLETE', 'This installment plan is already paid off')
-    }
-    const paidInstallments = isInstallment ? rule.paidInstallments + 1 : rule.paidInstallments
-
-    await lockAccounts(tx, userId, [rule.accountId])
+    await lockAccounts(tx, userId, [plan.transaction.accountId])
     await assertCategoryForType(tx, userId, rule.categoryId, rule.type)
-
-    const suffix = isInstallment
-      ? `(cicilan ${paidInstallments}/${rule.totalInstallments})`
-      : '(otomatis)'
-    const description = rule.description ? `${rule.description} ${suffix}` : suffix
-
-    const transaction = await createTransactionRecord(tx, userId, {
-      accountId: rule.accountId,
-      categoryId: rule.categoryId,
-      type: rule.type,
-      amount: rule.amount,
-      description,
-      date: rule.nextDate,
-    })
+    const transaction = await createTransactionRecord(tx, userId, plan.transaction)
 
     const [updated] = await tx
       .update(recurringTransactions)
-      .set({
-        nextDate: nextFrequencyDate(rule.nextDate, rule.frequency),
-        paidInstallments,
-        // The last installment ends the plan.
-        ...(isInstallment && paidInstallments >= rule.totalInstallments! ? { isActive: false } : {}),
-      })
-      .where(
-        and(
-          eq(recurringTransactions.userId, userId),
-          eq(recurringTransactions.id, rule.id),
-        ),
-      )
+      .set(plan.rule)
+      .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, rule.id)))
       .returning()
 
-    return { recurring: updated, transaction }
+    return { updated, transaction, dueDate: plan.transaction.recurringDueDate }
   })
 
   res.json(
     parseResponse(postRecurringResponseSchema, {
-      recurring: toRecurringDto(result.recurring),
+      recurring: toRecurringDto(result.updated, {
+        transactionId: result.transaction.id,
+        date: result.transaction.date,
+        amount: result.transaction.amount,
+        dueDate: result.dueDate,
+      }),
       transaction: result.transaction,
     }),
   )
+})
+
+/** Moves past one due date without recording a transaction (not for installments). */
+recurringRouter.post('/:id/skip', async (req, res) => {
+  const userId = req.auth!.user.id
+  const id = z.string().uuid().parse(req.params.id)
+  const input = skipRecurringSchema.parse(req.body ?? {})
+
+  const updated = await db.transaction(async tx => {
+    const rule = await lockRule(tx, userId, id)
+    const change = planSkip(rule, input.dueDate)
+
+    const [row] = await tx
+      .update(recurringTransactions)
+      .set(change)
+      .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, rule.id)))
+      .returning()
+    return row
+  })
+
+  const payments = await lastPayments(db, userId, [updated.id])
+  res.json(parseResponse(recurringDtoSchema, toRecurringDto(updated, payments.get(updated.id) ?? null)))
 })

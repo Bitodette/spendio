@@ -1,32 +1,29 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { format, parseISO } from 'date-fns'
-import {
-  Pause, Pencil, Play, Plus, Repeat, Trash2,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addMonths, endOfMonth, format, parseISO, startOfMonth } from 'date-fns'
+import { Plus, Repeat } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import {
-  createRecurring, deleteRecurring, isPaidOff, listRecurring, postDueRecurring,
+  createRecurring, deleteRecurring, listBillPayments, listRecurring,
   setRecurringActive, updateRecurring, type RecurringInput, type RecurringRow,
 } from '@/lib/api/recurring'
-import { listAccountOptions, type AccountOptionRow } from '@/lib/api/accounts'
+import { listAccountOptions, listAccounts, type AccountOptionRow } from '@/lib/api/accounts'
 import { listCategories, type CategoryRow } from '@/lib/api/categories'
 import { queryKeys } from '@/lib/query-keys'
 import { invalidateRecurringQueries } from '@/lib/query-invalidation'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice } from '@/components/ui/error-notice'
-import { InlineConfirm } from '@/components/ui/inline-confirm'
 import { SuccessNotice } from '@/components/ui/success-notice'
+import { SectionHeader } from '@/components/section-header'
 import { RecurringFormDialog } from '@/components/forms/recurring-form-dialog'
-import { cn, formatCurrency } from '@/lib/utils'
-
-const FREQUENCY_LABELS: Record<string, string> = {
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-  yearly: 'Yearly',
-}
+import { BillDetailDialog } from '@/components/recurring/BillDetailDialog'
+import { BillRow } from '@/components/recurring/BillRow'
+import { BillsMonthCard } from '@/components/recurring/BillsMonthCard'
+import { billTitle, groupBills, monthOutlook, todayIso, type UpcomingBill } from '@/lib/bills'
+import { useBillActions } from '@/lib/use-bill-actions'
+import { formatCurrency } from '@/lib/utils'
 
 export default function RecurringPage() {
   const { user } = useAuth()
@@ -35,7 +32,9 @@ export default function RecurringPage() {
   const [editing, setEditing] = useState<RecurringRow | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const generatedRef = useRef(false)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  // The month panel's month, counted from this one; 24 back and 12 ahead.
+  const [monthOffset, setMonthOffset] = useState(0)
 
   useEffect(() => {
     if (!notice) return
@@ -53,6 +52,23 @@ export default function RecurringPage() {
     queryFn: listAccountOptions,
     enabled: Boolean(user),
   })
+  const today = todayIso()
+  const shownMonth = addMonths(startOfMonth(parseISO(today)), monthOffset)
+  const shownFrom = format(shownMonth, 'yyyy-MM-dd')
+  const shownTo = format(endOfMonth(shownMonth), 'yyyy-MM-dd')
+  const paymentsQuery = useQuery({
+    queryKey: queryKeys.recurring.payments(shownFrom, shownTo),
+    queryFn: () => listBillPayments(shownFrom, shownTo),
+    enabled: Boolean(user),
+    // Keep the last month's ticks while the next loads; the outlook drops any outside the month.
+    placeholderData: keepPreviousData,
+  })
+  // Balances for the month panel's account check; the page works without them.
+  const balancesQuery = useQuery({
+    queryKey: queryKeys.accounts.list,
+    queryFn: listAccounts,
+    enabled: Boolean(user),
+  })
   const categoriesQuery = useQuery({
     queryKey: queryKeys.categories.list,
     queryFn: listCategories,
@@ -65,6 +81,7 @@ export default function RecurringPage() {
     (accountsQuery.isError && !accountsQuery.data) ||
     (categoriesQuery.isError && !categoriesQuery.data)
   const loading = itemsQuery.isPending || accountsQuery.isPending || categoriesQuery.isPending
+  const bills = useBillActions(accounts)
 
   const saveMutation = useMutation({
     mutationFn: async (input: RecurringInput) => {
@@ -85,6 +102,7 @@ export default function RecurringPage() {
     mutationFn: deleteRecurring,
     onSuccess: async () => {
       setConfirmingId(null)
+      setDetailId(null)
       setNotice('Recurring transaction deleted')
       await invalidateRecurringQueries(queryClient)
     },
@@ -98,24 +116,6 @@ export default function RecurringPage() {
       await invalidateRecurringQueries(queryClient)
     },
   })
-
-  const generateMutation = useMutation({
-    mutationFn: async (due: RecurringRow[]) => {
-      await postDueRecurring(due)
-    },
-    onSettled: () => invalidateRecurringQueries(queryClient),
-  })
-  const generateDue = generateMutation.mutate
-
-  useEffect(() => {
-    const allItems = itemsQuery.data
-    if (!allItems || generatedRef.current) return
-    generatedRef.current = true
-
-    const today = format(new Date(), 'yyyy-MM-dd')
-    const due = allItems.filter(i => i.is_active && i.next_date <= today)
-    if (due.length) generateDue(due)
-  }, [itemsQuery.data, generateDue])
 
   function openCreate() {
     saveMutation.reset()
@@ -145,34 +145,31 @@ export default function RecurringPage() {
 
   if (loading) {
     return (
-      <div className="space-y-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-6" aria-busy="true">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="mb-2 h-9 w-64 animate-pulse rounded bg-muted" />
+            <div className="mb-3 h-8 w-44 animate-pulse rounded-lg bg-muted" />
             <div className="h-4 w-72 max-w-full animate-pulse rounded bg-muted" />
           </div>
-          <div className="h-10 w-32 animate-pulse rounded-lg bg-muted" />
+          <div className="h-10 w-36 animate-pulse rounded-xl bg-muted" />
         </div>
-        <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
-          {[1, 2, 3].map(item => (
-            <div key={item} className="flex items-center justify-between border-b border-border px-4 py-4 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
-              <div className="mb-2 h-3 w-20 animate-pulse rounded bg-muted" />
-              <div className="h-7 w-16 animate-pulse rounded bg-muted" />
-            </div>
-          ))}
-        </div>
-        <div className="grid items-start gap-3 2xl:grid-cols-2">
-          {[1, 2, 3].map(item => (
-            <div key={item} className="rounded-2xl bg-card shadow-card p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-                  <div className="h-3 w-56 max-w-full animate-pulse rounded bg-muted" />
+        <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:gap-8">
+          <div>
+            <div className="mb-3 h-5 w-28 animate-pulse rounded bg-muted" />
+            <div className="overflow-hidden rounded-2xl bg-card shadow-card">
+              {[1, 2, 3, 4].map(row => (
+                <div key={row} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
+                  <div className="size-10 animate-pulse rounded-xl bg-muted" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+                    <div className="h-3 w-56 max-w-full animate-pulse rounded bg-muted" />
+                  </div>
+                  <div className="h-8 w-20 animate-pulse rounded-lg bg-muted" />
                 </div>
-              </div>
+              ))}
             </div>
-          ))}
+          </div>
+          <div className="hidden h-96 animate-pulse rounded-2xl bg-card shadow-card xl:block" />
         </div>
       </div>
     )
@@ -187,25 +184,94 @@ export default function RecurringPage() {
     )
   }
 
-  const activeCount = items.filter(i => i.is_active).length
-  const pausedCount = items.length - activeCount
-  const today = format(new Date(), 'yyyy-MM-dd')
+  const groups = groupBills(items, today)
+  // The title's sentence is always about this month; the panel follows its arrows.
+  const outlook = monthOutlook(items, today)
+  const shownOutlook = monthOutlook(items, today, shownFrom, paymentsQuery.data ?? [])
+  const hasActive = groups.dueNow.length + groups.comingUp.length > 0
+  const categoryOf = (id: string | null) => (id ? categories.find(c => c.id === id) : undefined)
+  const titleOf = (row: RecurringRow) => billTitle(row, categoryOf(row.category_id)?.name)
+  const titleById = (id: string) => {
+    const row = items.find(r => r.id === id)
+    return row ? titleOf(row) : 'Bill'
+  }
+  const accountName = (id: string) => accounts.find(a => a.id === id)?.name
+  const monthEnd = format(parseISO(outlook.monthEnd), 'd MMM')
+  const detail = detailId
+    ? [...groups.dueNow, ...groups.comingUp, ...groups.inactive].find(b => b.row.id === detailId) ?? null
+    : null
+  const detailRow = detail?.row
+  const detailTitle = detailRow ? titleOf(detailRow) : ''
+
+  function renderRows(list: UpcomingBill[]) {
+    return (
+      <ul className="@container overflow-hidden rounded-2xl bg-card shadow-card">
+        {list.map(bill => {
+          const item = bill.row
+          const title = titleOf(item)
+          return (
+            <BillRow
+              key={item.id}
+              bill={bill}
+              title={title}
+              category={categoryOf(item.category_id)}
+              accountName={accounts.find(a => a.id === item.account_id)?.name}
+              confirming={confirmingId === item.id}
+              deleting={deleteMutation.isPending && deleteMutation.variables === item.id}
+              skipping={bills.isSkipping(item.id)}
+              toggling={toggleMutation.isPending && toggleMutation.variables?.id === item.id}
+              payDisabled={accounts.length === 0}
+              actions={{
+                onOpen: () => {
+                  deleteMutation.reset()
+                  toggleMutation.reset()
+                  setDetailId(item.id)
+                },
+                onPay: () => bills.startPay(item, title),
+                onSkip: () => bills.skip(item, title),
+                onToggle: () => toggleActive(item),
+                onEdit: () => openEdit(item),
+                onAskDelete: () => {
+                  deleteMutation.reset()
+                  setConfirmingId(item.id)
+                },
+                onCancelDelete: () => setConfirmingId(null),
+                onDelete: () => handleDelete(item.id),
+              }}
+            />
+          )
+        })}
+      </ul>
+    )
+  }
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-        <div className="contents">
-          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Recurring</h1>
-          <p className="col-span-2 row-start-2 text-sm text-muted-foreground">
-            Automate bills and income that repeat on a schedule
-            {generateMutation.isPending && (
-              <span className="ml-2 text-primary">Generating due transactions…</span>
-            )}
-          </p>
-        </div>
-        <Button onClick={openCreate} className="col-start-2 row-start-1 shrink-0" disabled={optionsUnavailable}>
+        <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Recurring</h1>
+        <Button onClick={openCreate} className="shrink-0" disabled={optionsUnavailable}>
           <Plus /> New recurring
         </Button>
+        <p className="col-span-2 text-[0.9375rem] text-muted-foreground tabular-nums">
+          {items.length === 0
+            ? 'Bills and income that repeat. Nothing is recorded until you pay or receive it.'
+            : !hasActive
+              ? 'Everything here is paused or paid off.'
+              : outlook.toPay > 0 || outlook.toReceive > 0
+                ? (
+                  <>
+                    {outlook.toPay > 0 && (
+                      <><span className="font-bold text-foreground">{formatCurrency(outlook.toPay)}</span> left to pay by {monthEnd}</>
+                    )}
+                    {outlook.toPay > 0 && outlook.toReceive > 0 && ', '}
+                    {outlook.toReceive > 0 && (
+                      <><span className="font-bold text-income">+{formatCurrency(outlook.toReceive)}</span> to receive</>
+                    )}
+                    . Nothing is recorded until you pay.
+                  </>
+                )
+                : `Nothing left to pay by ${monthEnd}.`}
+        </p>
       </div>
 
       {(itemsQuery.isError || accountsQuery.isError || categoriesQuery.isError) && (
@@ -219,246 +285,78 @@ export default function RecurringPage() {
         />
       )}
 
-      {(deleteMutation.error || toggleMutation.error || generateMutation.error) && (
-        <ErrorNotice
-          error={deleteMutation.error ?? toggleMutation.error ?? generateMutation.error}
-        />
+      {(deleteMutation.error || toggleMutation.error) && (
+        <ErrorNotice error={deleteMutation.error ?? toggleMutation.error} />
       )}
 
       <SuccessNotice message={notice} />
+      {bills.notice}
 
-      <section>
-        <div className="mb-2 flex items-end justify-between gap-3">
-          <h2 className="text-base font-semibold text-foreground">
-            Overview
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {items.length} {items.length === 1 ? 'rule' : 'rules'}
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl bg-card px-6 py-16 text-center shadow-card">
+          <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-muted" aria-hidden="true">
+            <Repeat className="size-5 text-muted-foreground" />
+          </div>
+          <p className="text-[0.9375rem] font-bold text-foreground">No bills or income yet</p>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Add rent, subscriptions or salary. Spendio reminds you when each one is due and records it when you pay.
           </p>
+          <Button onClick={openCreate} variant="outline" className="mt-5" disabled={optionsUnavailable}>
+            <Plus /> New recurring
+          </Button>
         </div>
-        <div className="grid overflow-hidden rounded-2xl bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-border">
-          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
-            <div className="flex items-center gap-2 sm:mb-2">
-              <Play className="h-3.5 w-3.5 text-income" aria-hidden="true" />
-              <p className="text-sm text-muted-foreground">Active</p>
-            </div>
-            <p className="truncate text-base font-extrabold tabular-nums text-income sm:text-2xl">
-              {activeCount}
-            </p>
+      ) : (
+        <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:items-start xl:gap-8">
+          <div className="contents xl:flex xl:flex-col xl:gap-6">
+            {groups.dueNow.length > 0 && (
+              <section aria-labelledby="due-now-heading" className="order-1 xl:order-none">
+                <SectionHeader
+                  id="due-now-heading"
+                  title="Due now"
+                  description={`${groups.dueNow.length} waiting on you`}
+                />
+                {renderRows(groups.dueNow)}
+              </section>
+            )}
+            {groups.comingUp.length > 0 && (
+              <section aria-labelledby="coming-up-heading" className="order-2 xl:order-none">
+                <SectionHeader
+                  id="coming-up-heading"
+                  title="Coming up"
+                  description="Pay early whenever you like"
+                />
+                {renderRows(groups.comingUp)}
+              </section>
+            )}
+            {groups.inactive.length > 0 && (
+              <section aria-labelledby="set-aside-heading" className="order-4 xl:order-none">
+                <SectionHeader
+                  id="set-aside-heading"
+                  title="Paused and paid off"
+                  description="Open one to resume, edit or delete it"
+                />
+                {renderRows(groups.inactive)}
+              </section>
+            )}
           </div>
-          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
-            <div className="flex items-center gap-2 sm:mb-2">
-              <Pause className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm text-muted-foreground">Paused</p>
-            </div>
-            <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
-              {pausedCount}
-            </p>
-          </div>
-          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:block sm:border-b-0 sm:p-5">
-            <div className="flex items-center gap-2 sm:mb-2">
-              <Repeat className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm text-muted-foreground">Total</p>
-            </div>
-            <p className="truncate text-base font-extrabold tabular-nums text-foreground sm:text-2xl">
-              {items.length}
-            </p>
+
+          <div className="order-3 xl:sticky xl:top-10 xl:order-none">
+            <BillsMonthCard
+              outlook={shownOutlook}
+              today={today}
+              titleOf={titleById}
+              accountName={accountName}
+              balances={balancesQuery.data ?? []}
+              paymentsError={paymentsQuery.isError}
+              onPrevious={() => setMonthOffset(offset => Math.max(offset - 1, -24))}
+              onNext={() => setMonthOffset(offset => Math.min(offset + 1, 12))}
+              onToday={() => setMonthOffset(0)}
+              canPrevious={monthOffset > -24}
+              canNext={monthOffset < 12}
+            />
           </div>
         </div>
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">
-              Your recurring transactions
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Pause a rule to stop it without losing its schedule.
-            </p>
-          </div>
-        </div>
-
-        {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-card shadow-card px-6 py-16 text-center">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
-              <Repeat className="h-5 w-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium text-foreground">No recurring transactions yet</p>
-            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-              Set up a rule for rent, subscriptions, or salary and let Spendio record it for you.
-            </p>
-            <Button
-              onClick={openCreate}
-              variant="outline"
-              size="sm"
-              className="mt-4 gap-1.5"
-              disabled={optionsUnavailable}
-            >
-              <Plus className="h-3.5 w-3.5" /> New recurring
-            </Button>
-          </div>
-        ) : (
-          <div className="grid items-start gap-3 2xl:grid-cols-2">
-            {items.map(item => {
-              const acc = accounts.find(a => a.id === item.account_id)
-              const cat = categories.find(c => c.id === item.category_id)
-              const title = item.description?.trim() || cat?.name || 'Recurring transaction'
-              const isDue = item.is_active && item.next_date <= today
-              const isConfirming = confirmingId === item.id
-              const isToggling = toggleMutation.isPending && toggleMutation.variables?.id === item.id
-              const paidOff = isPaidOff(item)
-
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    'rounded-2xl bg-card shadow-card p-4 transition-colors sm:p-5',
-                    item.is_active ? 'border-border' : 'border-dashed bg-muted/20',
-                  )}
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className={cn(
-                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
-                        item.is_active
-                          ? item.type === 'expense'
-                            ? 'bg-expense-soft text-expense'
-                            : 'bg-income-soft text-income'
-                          : 'bg-muted text-muted-foreground',
-                      )}>
-                        <Repeat className="h-4 w-4" aria-hidden="true" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className={cn(
-                            'truncate text-sm font-medium',
-                            item.is_active ? 'text-foreground' : 'text-muted-foreground',
-                          )}>
-                            {title}
-                          </p>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                            {FREQUENCY_LABELS[item.frequency]}
-                          </span>
-                          <span className={cn(
-                            'rounded-full px-2 py-0.5 text-[11px] font-medium',
-                            item.is_active
-                              ? 'bg-income-soft text-income'
-                              : 'bg-muted text-muted-foreground',
-                          )}>
-                            {paidOff ? 'Paid off' : item.is_active ? 'Active' : 'Paused'}
-                          </span>
-                          {item.total_installments !== null && (
-                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums">
-                              Installment {item.paid_installments}/{item.total_installments}
-                            </span>
-                          )}
-                          {isDue && (
-                            <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
-                              Due
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {acc?.name || 'Unknown account'}
-                          {cat ? `, ${cat.name}` : ''}
-                          {paidOff ? '' : `. Next on ${format(parseISO(item.next_date), 'd MMM yyyy')}`}
-                        </p>
-                        {item.total_installments !== null && (
-                          <div className="mt-2 flex items-center gap-2">
-                            <div
-                              className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted"
-                              role="progressbar"
-                              aria-label={`${item.paid_installments} of ${item.total_installments} installments paid`}
-                              aria-valuemin={0}
-                              aria-valuemax={item.total_installments}
-                              aria-valuenow={item.paid_installments}
-                            >
-                              <div
-                                className="h-full rounded-full bg-primary"
-                                style={{ width: `${(item.paid_installments / item.total_installments) * 100}%` }}
-                              />
-                            </div>
-                            {!paidOff && (
-                              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                                {formatCurrency(item.amount * (item.total_installments - item.paid_installments))} left
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 sm:justify-end">
-                      <p className={cn(
-                        'shrink-0 text-sm font-semibold tabular-nums',
-                        item.is_active
-                          ? item.type === 'expense'
-                            ? 'text-expense'
-                            : 'text-income'
-                          : 'text-muted-foreground',
-                      )}>
-                        {item.type === 'expense' ? '\u2212' : '+'}{formatCurrency(item.amount)}
-                      </p>
-
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                         
-                          aria-label={item.is_active ? `Pause ${title}` : `Resume ${title}`}
-                          title={item.is_active ? 'Pause' : 'Resume'}
-                          onClick={() => toggleActive(item)}
-                          disabled={isToggling || paidOff}
-                        >
-                          {item.is_active
-                            ? <Pause className="h-3.5 w-3.5" />
-                            : <Play className="h-3.5 w-3.5" />}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                         
-                          aria-label={`Edit ${title}`}
-                          title="Edit"
-                          onClick={() => openEdit(item)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          aria-label={`Delete ${title}`}
-                          title="Delete"
-                          onClick={() => {
-                            deleteMutation.reset()
-                            setConfirmingId(item.id)
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {isConfirming && (
-                    <InlineConfirm
-                      className="mt-3"
-                      title={`Delete “${title}”?`}
-                      description="Future transactions will no longer be generated. Transactions already posted are kept."
-                      onCancel={() => setConfirmingId(null)}
-                      onConfirm={() => handleDelete(item.id)}
-                      isPending={deleteMutation.isPending && deleteMutation.variables === item.id}
-                    />
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </section>
+      )}
 
       <RecurringFormDialog
         open={dialogOpen}
@@ -473,6 +371,38 @@ export default function RecurringPage() {
         isPending={saveMutation.isPending}
         error={saveMutation.error}
       />
+      <BillDetailDialog
+        key={detailId ?? 'closed'}
+        bill={detail}
+        title={detailTitle}
+        category={detailRow ? categoryOf(detailRow.category_id) : undefined}
+        accountName={detailRow ? accounts.find(a => a.id === detailRow.account_id)?.name : undefined}
+        onOpenChange={open => {
+          if (!open) setDetailId(null)
+        }}
+        onPay={() => {
+          if (!detailRow) return
+          setDetailId(null)
+          bills.startPay(detailRow, detailTitle)
+        }}
+        onSkip={() => {
+          if (!detailRow) return
+          setDetailId(null)
+          bills.skip(detailRow, detailTitle)
+        }}
+        onToggle={() => detailRow && toggleActive(detailRow)}
+        onEdit={() => {
+          if (!detailRow) return
+          setDetailId(null)
+          openEdit(detailRow)
+        }}
+        onDelete={() => detailRow && handleDelete(detailRow.id)}
+        deleting={deleteMutation.isPending}
+        toggling={toggleMutation.isPending}
+        payDisabled={accounts.length === 0}
+        error={deleteMutation.error ?? toggleMutation.error}
+      />
+      {bills.dialog}
     </div>
   )
 }

@@ -15,6 +15,13 @@
       "when": 1796535821304,
       "tag": "0002_recurring_installments",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798265277594,
+      "tag": "0003_recurring_payments",
+      "breakpoints": true
     }
   ]
 }

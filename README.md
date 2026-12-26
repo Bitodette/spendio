@@ -11,7 +11,7 @@ Spendio is a TypeScript monorepo with a Next.js web app, an Express API, and a s
 - **Transfers**: move money between accounts while keeping balances consistent.
 - **Categories**: one level of nesting with custom icons and colors.
 - **Budgets**: set monthly or custom-period limits per category.
-- **Recurring transactions**: schedule recurring income and expenses.
+- **Recurring bills**: schedule bills and income that repeat. The app reminds you when one is due, and records it, from the account you choose, only when you pay.
 - **Savings goals**: track progress toward a target amount and deadline.
 - **Dashboard**: balance, income, expense, and category breakdown charts.
 - **Preferences**: default currency and a hide-balance toggle.
@@ -147,7 +147,7 @@ The API exposes a health check, Better Auth handlers, and versioned resource rou
 | `/api/v1/transfers`      | Transfers between accounts                   |
 | `/api/v1/dashboard`      | Dashboard summary and charts                 |
 | `/api/v1/budgets`        | Budget CRUD and spending progress            |
-| `/api/v1/recurring`      | Recurring transaction CRUD                   |
+| `/api/v1/recurring`      | Recurring bill CRUD, `POST /:id/pay`, `POST /:id/skip` |
 | `/api/v1/savings-goals`  | Savings goal CRUD                            |
 
 All `/api/v1/*` routes require an authenticated session. Authentication is handled by [Better Auth](https://www.better-auth.com/).

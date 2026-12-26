@@ -33,19 +33,6 @@ export function periodLabel(filters: Pick<TransactionFilters, 'range' | 'from' |
   return hasCustomWindow(filters) ? windowLabel(filters.from, filters.to) : RANGE_LABELS[filters.range]
 }
 
-/** Parents first, each followed by its subcategories; orphans last. */
-export function orderCategories<T extends CategoryRef>(categories: T[]): T[] {
-  const roots = categories.filter(category => category.parent_id === null)
-  const children = categories.filter(category => category.parent_id !== null)
-  return [
-    ...roots.flatMap(root => [
-      root,
-      ...children.filter(child => child.parent_id === root.id),
-    ]),
-    ...children.filter(child => !roots.some(root => root.id === child.parent_id)),
-  ]
-}
-
 export function hasSubcategories(categories: CategoryRef[], id: string): boolean {
   return Boolean(id) && categories.some(category => category.parent_id === id)
 }

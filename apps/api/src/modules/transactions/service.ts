@@ -5,6 +5,7 @@ import { db, type Database } from '../../db/client.js'
 import {
   accounts,
   categories,
+  recurringTransactions,
   transactions,
   type Account,
   type Transaction,
@@ -12,6 +13,7 @@ import {
 import { notFound, unprocessable } from '../../lib/http-error.js'
 import { todayIso } from '../../lib/dates.js'
 import { transactionDto } from '../../lib/dto.js'
+import { planPaymentReversal } from '../recurring/billing.js'
 
 type TransactionCallback = Parameters<Database['transaction']>[0]
 export type DbExecutor = Parameters<TransactionCallback>[0]
@@ -115,6 +117,9 @@ export async function createTransactionRecord(
     amount: string
     description?: string | null
     date: string
+    /** Set when this transaction pays a recurring bill. */
+    recurringId?: string | null
+    recurringDueDate?: string | null
   },
 ): Promise<TransactionDto> {
   const [created] = await tx
@@ -127,6 +132,8 @@ export async function createTransactionRecord(
       amount: input.amount,
       description: input.description ?? null,
       date: input.date,
+      recurringId: input.recurringId ?? null,
+      recurringDueDate: input.recurringDueDate ?? null,
     })
     .returning()
 
@@ -197,6 +204,24 @@ export async function deleteTransaction(userId: string, id: string): Promise<voi
       .for('update')
 
     if (!existing) throw notFound('Transaction')
+
+    // Deleting the latest payment of a bill reopens the bill. The rule is
+    // locked before the account, the same order paying a bill uses.
+    if (existing.recurringId) {
+      const [rule] = await tx
+        .select()
+        .from(recurringTransactions)
+        .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, existing.recurringId)))
+        .limit(1)
+        .for('update')
+      const reopened = rule ? planPaymentReversal(rule, existing) : null
+      if (reopened) {
+        await tx
+          .update(recurringTransactions)
+          .set(reopened)
+          .where(and(eq(recurringTransactions.userId, userId), eq(recurringTransactions.id, rule.id)))
+      }
+    }
 
     await lockAccounts(tx, userId, [existing.accountId])
     await tx

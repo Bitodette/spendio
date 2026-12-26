@@ -22,6 +22,15 @@ export const recurringDtoSchema = z.object({
   isActive: z.boolean(),
   totalInstallments: z.number().int().nullable(),
   paidInstallments: z.number().int(),
+  /** The most recent payment of this bill, if any was recorded through Pay. */
+  lastPayment: z
+    .object({
+      transactionId: uuidSchema,
+      date: z.string(),
+      amount: z.string(),
+      dueDate: z.string(),
+    })
+    .nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 })
@@ -69,12 +78,63 @@ export const updateRecurringSchema = z
     message: 'At least one field is required',
   })
 
+/**
+ * Pays (or, for income, receives) the bill due on `dueDate`. `dueDate` must be
+ * the rule's current due date, so a repeated request cannot settle the next
+ * period by accident. Amount, account and date default to the rule and today.
+ */
+export const payRecurringSchema = z
+  .object({
+    dueDate: isoDateSchema,
+    amount: positiveMoneySchema.optional(),
+    accountId: uuidSchema.optional(),
+    date: isoDateSchema.optional(),
+  })
+  .strict()
+
+/** Moves past the bill due on `dueDate` without recording a transaction. */
+export const skipRecurringSchema = z
+  .object({
+    dueDate: isoDateSchema,
+  })
+  .strict()
+
 export const postRecurringResponseSchema = z.object({
   recurring: recurringDtoSchema,
   transaction: transactionDtoSchema,
 })
 
+/** One month or so of bill payments, by the due date each one settled. */
+export const recurringPaymentsQuerySchema = z
+  .object({
+    from: isoDateSchema,
+    to: isoDateSchema,
+  })
+  .strict()
+  .refine(range => range.from <= range.to, { message: 'from must not be after to', path: ['to'] })
+  .refine(range => Date.parse(range.to) - Date.parse(range.from) <= 92 * 86_400_000, {
+    message: 'Ask for at most 92 days at a time',
+    path: ['to'],
+  })
+
+export const recurringPaymentDtoSchema = z.object({
+  transactionId: uuidSchema,
+  recurringId: uuidSchema,
+  accountId: uuidSchema,
+  type: txTypeSchema,
+  amount: z.string(),
+  /** When it was paid. */
+  date: z.string(),
+  /** The due date it settled. */
+  dueDate: z.string(),
+})
+
+export const recurringPaymentsResponseSchema = z.array(recurringPaymentDtoSchema)
+
 export type RecurringDto = z.infer<typeof recurringDtoSchema>
+export type RecurringPaymentDto = z.infer<typeof recurringPaymentDtoSchema>
 export type CreateRecurringInput = z.infer<typeof createRecurringSchema>
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>
 export type PostRecurringResponse = z.infer<typeof postRecurringResponseSchema>
+export type PayRecurringInput = z.infer<typeof payRecurringSchema>
+export type SkipRecurringInput = z.infer<typeof skipRecurringSchema>

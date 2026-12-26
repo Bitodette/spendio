@@ -3,10 +3,11 @@
 import { CalendarRange, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CategoryOptions, categoryValue } from '@/components/forms/category-options'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { EMPTY_FILTERS, hasCustomWindow, type AccountOption, type TransactionFilters } from '@/lib/api/transactions'
-import { RANGE_LABELS, orderCategories, windowLabel } from '@/components/transactions/filter-labels'
+import { RANGE_LABELS, windowLabel } from '@/components/transactions/filter-labels'
 import type { CategoryRef } from '@/types/database'
 
 interface Props {
@@ -72,7 +73,6 @@ export function TransactionFiltersBar({
   ].filter((filter): filter is { key: string; label: string } => filter !== null)
 
   const activeCount = activeFilters.length
-  const orderedCategories = orderCategories(categories)
   const customWindow = hasCustomWindow(filters)
 
   const clearAll = () => {
@@ -184,19 +184,13 @@ export function TransactionFiltersBar({
               onValueChange={value => onChange({ categoryId: value === 'all' ? '' : value, withSubcategories: false })}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="All categories" />
+                <SelectValue placeholder="All categories">
+                  {categoryValue(categories, filters.categoryId, { dots: false })}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All categories</SelectItem>
-                {orderedCategories.map(category => (
-                  <SelectItem
-                    key={category.id}
-                    value={category.id}
-                    className={category.parent_id ? 'pl-8' : undefined}
-                  >
-                    {category.name}
-                  </SelectItem>
-                ))}
+                <CategoryOptions categories={categories} dots={false} />
               </SelectContent>
             </Select>
           </div>

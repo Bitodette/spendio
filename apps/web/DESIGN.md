@@ -228,7 +228,7 @@ The palette is cool slate neutrals with one user-chosen accent and a few colours
 
 ### Meaning colours
 - **Income** (#147a3a, dark #4ade80): income amounts, always with "+", and income bars.
-- **Warning** (#a16207, dark #fbbf24): budget pace running ahead.
+- **Warning** (#a16207, dark #fbbf24): budget pace running ahead, and bills that are due today or overdue (their status text, overdue days in the bills calendar, the "Still open" box, "Short by" in the account check, and the `bg-warning-soft` count badge on Recurring and on the More tab). A bill that is only coming up stays muted.
 - **Danger** (#dc2626, dark #f87171): overspent budgets, negative balances, negative net and savings rate, errors and destructive actions.
 
 ### Named Rules
@@ -266,12 +266,13 @@ On the public pages the type steps up, still in one family and still 800 for any
 
 - **Spacing:** Tailwind's spacing scale with a base of 0.25rem. Compact density (`data-density="compact"`) changes the base to 0.2125rem, which scales every padding and gap at once. Cards pad 1rem (1.25rem from 640px on hero and Insights cards). Sections stack 1.5rem apart, and desktop columns sit 2rem apart.
 - **Page gutters:** 1rem on phones, 1.5rem from 640px, and 2.5rem from 1024px. Main content has 8rem of bottom padding on phones to clear the tab bar.
-- **Phones (under 1024px):** a sticky top bar (the wordmark, plus the initial, which opens Appearance), one column, and a fixed bottom tab bar: Home, Activity, a raised Add, Budgets, More. More opens a sheet listing Insights, Accounts, Categories, Recurring, Savings and Appearance. The phone layout is approved and frozen.
+- **Phones (under 1024px):** a sticky top bar (the wordmark, plus the initial, which opens Appearance), one column, and a fixed bottom tab bar: Home, Activity, a raised Add, Budgets, More. More opens a sheet listing Insights, Accounts, Categories, Recurring, Savings and Appearance. The phone layout is approved and frozen. Two later additions were approved with the bills feature: the Bills card under the quick actions, shown only when a bill is due within a week, and the due count on More.
 - **Desktop (1024px and up):** a fixed 15rem sidebar holding the brand, a full-width Add transaction button, the navigation, and Appearance and the account at the foot. The content area is full width, capped at 1920px. A narrower cap (max-w-6xl) was rejected by the owner.
-- **Dashboard:** one column in the phone order until 1280px, then two columns (1.55fr / 1fr). The left column holds the balance, quick actions, spending trend and recent transactions. The right column holds accounts, spending by category, savings and paylater.
+- **Dashboard:** one column in the phone order until 1280px, then two columns (1.55fr / 1fr). The left column holds the balance, quick actions, spending trend and recent transactions. The right column holds bills (when any are due within a week), accounts, spending by category, savings and paylater.
 - **Insights:** a summary strip with a headline sentence, then cash flow, the category explorer, patterns (calendar, weekday, biggest, frequent) and health (balances, budgets, outlook). Cards stack on phones and form a 1.6fr / 1fr grid from 1280px.
 - **Transactions on desktop:** a table with a right-hand detail panel. Phones keep the grouped list and the detail sheet.
-- **Management pages** (accounts, savings, budgets, categories, recurring): card grids that grow to 2, 3 or 4 columns. Accounts go 2, then 3 at 1280px, then 4 at 1536px. Savings go 2, then 3 at 1536px. Budgets, categories and recurring go to 2 at 1536px.
+- **Management pages** (accounts, savings, budgets, categories): card grids that grow to 2, 3 or 4 columns. Accounts go 2, then 3 at 1280px, then 4 at 1536px. Savings go 2, then 3 at 1536px. Budgets and categories go to 2 at 1536px. The categories list fills its first column top to bottom with the first half, then the second, and each column flows on its own, so opening a group moves only the rows under it, never the row beside it.
+- **Recurring:** a bills ledger, not a card grid. The page title carries one money sentence (what is left to pay by the month end, and what is to come in). Below it sit three list cards, Due now, Coming up, and Paused and paid off, and the month panel. On phones they stack in that order, with the month panel before Paused and paid off. From 1280px the page uses the dashboard's 1.55fr / 1fr columns: the lists on the left, and the month panel on the right, sticky.
 - **Breakpoints:** 640px, 1024px (sidebar), 1280px (two columns), 1536px (wider grids).
 
 ### Public pages
@@ -315,6 +316,12 @@ Friendly, solid and thumb-sized: 44px tall on phones and 40px from 640px, xl cor
 ### Inputs
 Filled, not boxed: a Secondary fill with a transparent border, 48px tall on phones and 44px from 640px, xl corners. On hover the border turns Rule Strong. On focus the field turns to the surface colour, takes an accent border, and shows a 3px accent ring at 25%. The caret is the accent. Invalid fields get a danger border and a ring.
 
+### Choice chips and the category picker
+A form's one-tap choices (the account, the category) are choice chips: pills at least 44px tall on phones and 40px from 640px, a Rule border on the surface, and a colour dot when the thing has a colour; the chosen one takes the accent tint and an accent border, with `aria-pressed`. Categories are picked in two steps. The first row holds only top-level categories, and a chevron marks those with subcategories. Choosing one opens a Secondary-tinted row beneath, labelled "In {Parent} (optional)", with its subcategories; the parent stays a valid choice on its own. The chosen chip then reads "Parent › Subcategory" (a chevron icon, not a glyph). A second tap on the chosen subcategory steps back to the parent, and a second tap on the chosen parent clears it. A subcategory chip shows a dot only for its own colour.
+
+### Category dropdowns
+Where a category is picked from a select (budgets, recurring, the transaction filters), each top-level category is a semibold option with its dot, and its subcategories follow it, indented one step and in regular weight, with ", in {Parent}" for screen readers. The trigger shows a chosen subcategory as "Parent › Subcategory"; where the trigger is narrow (the transactions toolbar below 1280px) it names the subcategory alone. A long select value ends in an ellipsis and never pushes the chevron out.
+
 ### Cards
 White surface, 2xl corners, the card shadow, and 1rem padding. List cards hold rows separated by Rule hairlines. The title usually sits above the card in a section header (Title type, plus an optional link on the right).
 
@@ -334,6 +341,12 @@ Bold ink text with a muted chevron on the right ("Open in Insights ›", "Compar
 
 ### Dialogs and sheets
 Below 640px every dialog is a bottom sheet: full width, 3xl top corners, a grab handle, a header and footer that stay put, and a body that scrolls. The footer actions share the width above the home indicator. From 640px it becomes a centred dialog with 2xl corners.
+
+### Bill row and detail sheet (Recurring)
+A ledger row: the category tile, the name with the amount on its line, and the status (warning when due or overdue) leading a comma-joined second line with the frequency, account and category. Installments add a thin ink meter ("2 of 6 paid, Rp 3.400.000 left"). The row shows one outline Pay (Receive for income); paused and paid-off rows show none and go muted. Tapping the row opens its detail sheet: the amount in 800, the status, an installment meter, a Secondary list of facts (due on, account, last payment), and the More sheet's action list (Skip, Pause or Resume, Edit, Delete with an inline confirm), with Close and the accent Pay in the footer. The row's layout follows its list's width (container queries): from 36rem the row adds a "⋯" menu with the same actions, and from 48rem status and amount become columns of their own, so a wide list reads like a table.
+
+### Bills month panel (Recurring)
+A white card for one month. It opens on the current month; outline ‹ › buttons step from 24 months back to 12 ahead, and a ghost Today button returns. Unpaid bills from before the month sit in a warning box (for a past month, the bills it left open). A Monday-first calendar marks each unpaid due day with an `ink(8)` fill and the short unsigned total ("186rb"; income green with "+"), and a settled due day with a ✓ on a hairline ring, placed by the due date it settled, not the day it was paid. Overdue days take the warning tint, and today gets an inset ink ring. A small legend reads Due, Overdue, Paid. Cells are square in a narrow card and flatten to 1.4:1 once the card is 32rem wide. Under a hairline, the current month's By account sets what each account still has to pay against its balance today, and reads Covered or Short by (warning); a later month only totals by account, since its balance is not known; a past month lists Paid in {Month} instead. Expected income is listed in green, but it is not counted toward the balance.
 
 ### Signature: Balance card
 3xl corners and 1.25 to 1.5rem padding. It holds a Label caption, the Display balance with an eye toggle that masks figures as ••••••, and below a hairline, income (green, +) and spending (ink, −) side by side. A footnote compares the days so far with the same days of the previous window.
@@ -393,6 +406,9 @@ The heading and sub, then error, fields, the full-width primary submit (its labe
 - **Do** open the landing page on the live month sentence, re-derived from the sample year whenever the month changes.
 - **Do** keep public sections inside the 1680px frame, and alternate their layouts so no two neighbours share an arrangement.
 - **Do** show paylater beside the balance as what is still to pay, never subtracted from it.
+- **Do** treat recurring rules as bills: nothing is recorded until the person taps Pay (Receive for income) and confirms the amount, account and date. Each payment offers Undo.
+- **Do** show a subcategory with its parent wherever one is picked or shown as chosen ("Makanan › Kopi & Jajan"), never as a flat list of equal chips or options.
+- **Do** show Recurring as a bills ledger (Due now, Coming up, Paused and paid off) with one Pay per row and every other action in the row's detail sheet, not as a card grid.
 - **Do** let the form lead on the auth pages. The evidence sentence (1.625rem) stays smaller than the form heading (2rem).
 - **Do** route the public primary action through `TryDemoButton`, and swap its outline partner so no label appears twice when the demo is off.
 
