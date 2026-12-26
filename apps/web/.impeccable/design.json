@@ -453,7 +453,7 @@
     "rules": [
       {
         "name": "The Accent Has Three Jobs Rule",
-        "body": "The accent marks the primary action, the active tab or nav item, and selection (as the `bg-accent` tint). It is never used for decoration, a status, a heading or a link into data. The one approved exception is the existing \"See all\" and \"Manage\" links on the phone dashboard's section headers, which stay accent.",
+        "body": "The accent marks the primary action, the active tab or nav item, and selection (as the `bg-accent` tint). It is never used for decoration, a status, a heading or a link into data. Two exceptions are approved: the existing \"See all\" and \"Manage\" links on the phone dashboard's section headers, which stay accent, and the wordmark's square full stop, which follows the accent as the brand's only decorative use of it.",
         "section": "colors"
       },
       {
@@ -516,6 +516,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "f501212387b47fdc0552fe222ce50465f81ed92d725ffdc6be4be034523d813b"
+    "digest": "dc7368e8a900824fb41f519d017d43715b500f3c98f10680c2eb68a7c7dacdd7"
   }
 }

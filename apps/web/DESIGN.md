@@ -232,7 +232,7 @@ The palette is cool slate neutrals with one user-chosen accent and a few colours
 - **Danger** (#dc2626, dark #f87171): overspent budgets, negative balances, negative net and savings rate, errors and destructive actions.
 
 ### Named Rules
-**The Accent Has Three Jobs Rule.** The accent marks the primary action, the active tab or nav item, and selection (as the `bg-accent` tint). It is never used for decoration, a status, a heading or a link into data. The one approved exception is the existing "See all" and "Manage" links on the phone dashboard's section headers, which stay accent.
+**The Accent Has Three Jobs Rule.** The accent marks the primary action, the active tab or nav item, and selection (as the `bg-accent` tint). It is never used for decoration, a status, a heading or a link into data. Two exceptions are approved: the existing "See all" and "Manage" links on the phone dashboard's section headers, which stay accent, and the wordmark's square full stop, which follows the accent as the brand's only decorative use of it.
 
 **The Ink Spends Rule.** Spending is ink with a true minus sign (−Rp 110.000). Income is green with "+". Red never means "money went out"; it means overspent, negative, or an error.
 
@@ -317,6 +317,12 @@ Filled, not boxed: a Secondary fill with a transparent border, 48px tall on phon
 
 ### Cards
 White surface, 2xl corners, the card shadow, and 1rem padding. List cards hold rows separated by Rule hairlines. The title usually sits above the card in a section header (Title type, plus an optional link on the right).
+
+### Wordmark and app icon
+- **Wordmark** (`BrandMark`, `src/components/brand-mark.tsx`): "spendio" in lowercase Manrope ExtraBold, tracking −0.035em, Ink, ended by one square in the accent (`bg-primary`) as its full stop, the second approved exception to The Accent Has Three Jobs Rule. The square is sized in em (0.2em, 0.055em corners, 0.06em gap), so it scales with the name and follows each person's accent and mode. Sizes: sm 1.25rem (phone top bar, footer, appearance preview), md 1.375rem (sidebar), lg 1.625rem (landing header, auth). There is no separate glyph beside it. Sentences and titles still write the name as "Spendio".
+- **App icon** (`src/app/icon.svg`): a geometric "s." on an Ink tile (#0f172a, 5.5/24 corners): a white s drawn as one 2.9-unit round-capped line, and the square in default green (#15803d), since a browser icon cannot follow a person's accent. It is a solid mark, never a line icon, so it does not read as one of the UI's lucide icons.
+- **Rasters, rendered from icon.svg:** `src/app/apple-icon.png` (180px, full bleed, square corners, since iOS rounds them) and `src/app/favicon.ico` (16, 32 and 48px). Regenerate both whenever icon.svg changes.
+- **UI icons stay lucide** at their default stroke. Accounts uses `WalletCards`; a wallet is not the brand.
 
 ### Navigation
 - **Sidebar item:** 0.875rem text, Ink Soft at 600 weight. The active item gets the accent tint and Ink at 700 weight. Hover fills it with Muted.

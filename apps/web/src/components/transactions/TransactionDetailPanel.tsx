@@ -2,10 +2,9 @@
 
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import { ArrowDown, ArrowUp, MousePointerClick, Tag, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, MousePointerClick, Tag, WalletCards, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CategoryGlyph } from '@/components/category-glyph'
-import { WalletIcon } from '@/components/wallet-icon'
 import {
   TransactionDetailActions, TransactionDetailFacts, transactionLongDate, useDeleteConfirm,
 } from '@/components/transactions/TransactionDetailBody'
@@ -121,7 +120,7 @@ export function TransactionDetailPanel({
                   className="max-w-full"
                   onClick={() => onFilter({ accountId: transaction.account_id })}
                 >
-                  <WalletIcon className="size-3.5" />
+                  <WalletCards className="size-3.5" />
                   <span className="truncate">From {transaction.account?.name}</span>
                 </Button>
               )}

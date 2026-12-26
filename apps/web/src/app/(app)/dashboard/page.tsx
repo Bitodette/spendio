@@ -5,10 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { format, subMonths } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import { Plus, ArrowRightLeft, Download } from 'lucide-react'
+import { ArrowRightLeft, Download, Plus, WalletCards } from 'lucide-react'
 import { BalanceCard } from '@/components/dashboard/BalanceCard'
 import { AccountsCard } from '@/components/dashboard/AccountsCard'
-import { WalletIcon } from '@/components/wallet-icon'
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { TransferDialog } from '@/components/dashboard/TransferDialog'
 import { TransactionDialog } from '@/components/transactions/TransactionDialog'
@@ -230,7 +229,7 @@ export default function DashboardPage() {
                 disabled={accounts.length < 2}
                 title={accounts.length < 2 ? 'Add at least two accounts to transfer' : undefined}
               />
-              <QuickAction icon={WalletIcon} label="Accounts" href="/accounts" />
+              <QuickAction icon={WalletCards} label="Accounts" href="/accounts" />
               <QuickAction icon={Download} label="Export" onClick={() => setExportOpen(true)} />
             </nav>
           </div>

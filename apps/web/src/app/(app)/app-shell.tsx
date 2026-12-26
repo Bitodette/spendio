@@ -4,9 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ChartColumn, ChevronRight, House, LogOut, MoreHorizontal, Palette, PieChart, PiggyBank, Plus, ReceiptText, Repeat, Target,
-} from 'lucide-react'
+import { ChartColumn, ChevronRight, House, LogOut, MoreHorizontal, Palette, PieChart, PiggyBank, Plus, ReceiptText, Repeat, Target, WalletCards } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { queryKeys } from '@/lib/query-keys'
@@ -16,7 +14,6 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TransactionDialog } from '@/components/transactions/TransactionDialog'
 import { BrandMark } from '@/components/brand-mark'
-import { WalletIcon } from '@/components/wallet-icon'
 
 type NavItem = { name: string; href: string; icon: React.ComponentType<{ className?: string }> }
 
@@ -28,7 +25,7 @@ const PRIMARY: NavItem[] = [
 ]
 const SECONDARY: NavItem[] = [
   { name: 'Insights', href: '/insights', icon: ChartColumn },
-  { name: 'Accounts', href: '/accounts', icon: WalletIcon },
+  { name: 'Accounts', href: '/accounts', icon: WalletCards },
   { name: 'Categories', href: '/categories', icon: PieChart },
   { name: 'Recurring', href: '/recurring', icon: Repeat },
   { name: 'Savings', href: '/savings', icon: PiggyBank },

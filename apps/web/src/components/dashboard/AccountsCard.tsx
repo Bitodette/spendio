@@ -1,8 +1,7 @@
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Wallet } from 'lucide-react'
 import { accountIcons } from '@/components/forms/account-form-dialog'
 import { SectionHeader } from '@/components/section-header'
-import { WalletIcon } from '@/components/wallet-icon'
 import { cn, formatCurrency } from '@/lib/utils'
 import type { Account } from '@/types/database'
 
@@ -16,7 +15,7 @@ export function AccountsCard({ accounts, hidden }: { accounts: Account[]; hidden
       <SectionHeader id="accounts-heading" title="Accounts" href="/accounts" linkLabel="Manage" />
       <ul className="overflow-hidden rounded-2xl bg-card shadow-card">
         {accounts.map(account => {
-          const Icon = accountIcons.find(option => option.value === account.icon)?.icon ?? WalletIcon
+          const Icon = accountIcons.find(option => option.value === account.icon)?.icon ?? Wallet
           const tint = account.color ?? 'var(--primary)'
           const balance = Number(account.balance || 0)
           return (
