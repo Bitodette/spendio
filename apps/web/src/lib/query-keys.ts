@@ -27,6 +27,7 @@ const transactions = {
 const recurring = {
   all: ['recurring'] as const,
   list: ['recurring', 'list'] as const,
+  payments: (from: string, to: string) => ['recurring', 'payments', from, to] as const,
 }
 
 const savings = {

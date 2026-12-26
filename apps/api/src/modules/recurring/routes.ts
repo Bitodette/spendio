@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   createRecurringSchema,
@@ -7,6 +7,8 @@ import {
   postRecurringResponseSchema,
   recurringDtoSchema,
   recurringListResponseSchema,
+  recurringPaymentsQuerySchema,
+  recurringPaymentsResponseSchema,
   skipRecurringSchema,
   updateRecurringSchema,
 } from '@spendio/shared'
@@ -125,6 +127,38 @@ recurringRouter.get('/', async (req, res) => {
       rows.map(row => toRecurringDto(row, payments.get(row.id) ?? null)),
     ),
   )
+})
+
+/**
+ * Bill payments whose due date falls in [from, to], for the Recurring page's
+ * month calendar. Declared before `/:id` so "payments" is not read as an id.
+ */
+recurringRouter.get('/payments', async (req, res) => {
+  const userId = req.auth!.user.id
+  const range = recurringPaymentsQuerySchema.parse(req.query)
+
+  const rows = await db
+    .select({
+      transactionId: transactions.id,
+      recurringId: transactions.recurringId,
+      accountId: transactions.accountId,
+      type: transactions.type,
+      amount: transactions.amount,
+      date: transactions.date,
+      dueDate: transactions.recurringDueDate,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        isNotNull(transactions.recurringId),
+        gte(transactions.recurringDueDate, range.from),
+        lte(transactions.recurringDueDate, range.to),
+      ),
+    )
+    .orderBy(asc(transactions.recurringDueDate), asc(transactions.createdAt))
+
+  res.json(parseResponse(recurringPaymentsResponseSchema, rows))
 })
 
 recurringRouter.get('/:id', async (req, res) => {

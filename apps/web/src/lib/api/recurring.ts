@@ -1,7 +1,9 @@
 import { apiFetch } from '@/lib/api/client'
 import { fromMoney } from '@/lib/api/money'
 import type { TxType } from '@/types/database'
-import type { CreateRecurringInput, PayRecurringInput, UpdateRecurringInput } from '@spendio/shared'
+import type {
+  CreateRecurringInput, PayRecurringInput, RecurringPaymentDto, UpdateRecurringInput,
+} from '@spendio/shared'
 
 export type Frequency = 'weekly' | 'monthly' | 'yearly'
 
@@ -107,6 +109,33 @@ export async function setRecurringActive(id: string, isActive: boolean): Promise
 }
 
 export type PayBillInput = PayRecurringInput
+
+/** A recorded payment of a bill, placed by the due date it settled. */
+export interface BillPayment {
+  transaction_id: string
+  recurring_id: string
+  account_id: string
+  type: TxType
+  amount: number
+  /** When it was paid. */
+  date: string
+  due_date: string
+}
+
+/** Payments whose due date falls between `from` and `to` (inclusive, at most 92 days). */
+export async function listBillPayments(from: string, to: string): Promise<BillPayment[]> {
+  const params = new URLSearchParams({ from, to })
+  const rows = await apiFetch<RecurringPaymentDto[]>(`/api/v1/recurring/payments?${params}`)
+  return rows.map(row => ({
+    transaction_id: row.transactionId,
+    recurring_id: row.recurringId,
+    account_id: row.accountId,
+    type: row.type as TxType,
+    amount: fromMoney(row.amount),
+    date: row.date,
+    due_date: row.dueDate,
+  }))
+}
 
 /**
  * Pays (or receives) the bill due on `input.dueDate`. The API records the

@@ -104,7 +104,35 @@ export const postRecurringResponseSchema = z.object({
   transaction: transactionDtoSchema,
 })
 
+/** One month or so of bill payments, by the due date each one settled. */
+export const recurringPaymentsQuerySchema = z
+  .object({
+    from: isoDateSchema,
+    to: isoDateSchema,
+  })
+  .strict()
+  .refine(range => range.from <= range.to, { message: 'from must not be after to', path: ['to'] })
+  .refine(range => Date.parse(range.to) - Date.parse(range.from) <= 92 * 86_400_000, {
+    message: 'Ask for at most 92 days at a time',
+    path: ['to'],
+  })
+
+export const recurringPaymentDtoSchema = z.object({
+  transactionId: uuidSchema,
+  recurringId: uuidSchema,
+  accountId: uuidSchema,
+  type: txTypeSchema,
+  amount: z.string(),
+  /** When it was paid. */
+  date: z.string(),
+  /** The due date it settled. */
+  dueDate: z.string(),
+})
+
+export const recurringPaymentsResponseSchema = z.array(recurringPaymentDtoSchema)
+
 export type RecurringDto = z.infer<typeof recurringDtoSchema>
+export type RecurringPaymentDto = z.infer<typeof recurringPaymentDtoSchema>
 export type CreateRecurringInput = z.infer<typeof createRecurringSchema>
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>
 export type PostRecurringResponse = z.infer<typeof postRecurringResponseSchema>
