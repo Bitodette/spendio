@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
-import { Inter, DM_Sans, Quicksand } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Manrope } from "next/font/google";
+import { AppearanceWatcher } from "@/components/appearance";
+import { APPEARANCE_INLINE_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-sans",
+// Manrope, the default ("Standard") face: a rounded grotesk whose open figures and heavy
+// weights set balances clearly at a glance, as the money apps this is measured against do.
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
   display: "swap",
 });
 
-const dmSans = DM_Sans({
-  variable: "--font-heading",
+// Offered in Appearance settings for people who want more distinct letterforms.
+const atkinson = Atkinson_Hyperlegible_Next({
+  variable: "--font-atkinson",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   display: "swap",
-});
-
-const quicksand = Quicksand({
-  variable: "--font-brand",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  display: "swap",
+  preload: false,
+  // next/font has no metrics for this family, so name the fallback ourselves.
+  adjustFontFallback: false,
+  fallback: ["system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -29,8 +30,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${inter.variable} ${dmSans.variable} ${quicksand.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    // The inline script sets class/data-* on <html> before hydration, from the
+    // user's saved appearance, so React must accept those attributes as they are.
+    <html
+      lang="en"
+      className={`${manrope.variable} ${atkinson.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_INLINE_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col">
+        <AppearanceWatcher />
+        {children}
+      </body>
     </html>
   );
 }

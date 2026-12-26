@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { Plus, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { CategorySlice } from '@/lib/analytics/categories'
 import { formatCurrency } from '@/lib/utils'
@@ -28,13 +28,13 @@ export function ExpenseByCategoryCard({
     : slices
 
   return (
-    <div className="md:col-span-2 rounded-xl border border-border bg-card p-5">
+    <div className="rounded-2xl bg-card p-4 shadow-card sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-heading text-sm font-semibold text-foreground">Spending by category</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{periodLabel}</p>
+          <h2 className="text-lg font-extrabold tracking-tight text-foreground">Spending by category</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">{periodLabel}</p>
         </div>
-        <p className="font-heading text-sm font-semibold tabular-nums text-foreground">
+        <p className="text-[0.9375rem] font-bold tabular-nums text-foreground">
           {formatCurrency(total)}
         </p>
       </div>
@@ -44,8 +44,8 @@ export function ExpenseByCategoryCard({
           <p className="text-sm text-muted-foreground">No spending recorded</p>
           <p className="mt-1 text-xs text-muted-foreground">Expenses you add will show up here.</p>
           <Link href="/transactions">
-            <Button variant="outline" size="sm" className="mt-3 gap-1.5">
-              <Plus className="h-3.5 w-3.5" /> Add transaction
+            <Button variant="outline" size="sm" className="mt-3">
+              <Plus /> Add transaction
             </Button>
           </Link>
         </div>
@@ -60,17 +60,17 @@ export function ExpenseByCategoryCard({
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: row.color }}
                   />
-                  <span className="flex-1 truncate text-xs font-medium text-foreground">
+                  <span className="flex-1 truncate text-sm font-semibold text-foreground">
                     {row.name}
                   </span>
-                  <span className="text-xs tabular-nums text-foreground">
+                  <span className="text-sm font-semibold tabular-nums text-foreground">
                     {formatCurrency(row.value)}
                   </span>
-                  <span className="w-8 text-right text-[11px] tabular-nums text-muted-foreground">
+                  <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
                     {share.toFixed(0)}%
                   </span>
                 </div>
-                <div className="mt-1.5 ml-4 h-1 overflow-hidden rounded-full bg-muted">
+                <div className="mt-1.5 ml-4 h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${share}%`, backgroundColor: row.color }}
@@ -80,6 +80,16 @@ export function ExpenseByCategoryCard({
             )
           })}
         </div>
+      )}
+
+      {slices.length > 0 && (
+        <Link
+          href="/insights#categories"
+          className="mt-4 flex min-h-11 items-center justify-between border-t border-border pt-3 text-sm font-bold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Compare with last month and explore
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
       )}
     </div>
   )

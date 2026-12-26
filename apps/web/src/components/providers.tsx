@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { AppearanceSync } from '@/components/appearance'
 import { AuthProvider } from '@/lib/auth'
 import { QueryAuthSync, QueryProvider } from '@/lib/query-provider'
 
@@ -13,6 +14,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryProvider>
       <AuthProvider>
         <QueryAuthSync />
+        <AppearanceSync />
         {children}
       </AuthProvider>
     </QueryProvider>

@@ -4,13 +4,28 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Route-group folders such as (auth) are scanned explicitly: Turbopack's dev
+   cache doesn't always pick up new classes from them otherwise. */
+@source "../app";
+@source "../components";
+
+/*
+ * Spendio theme. Every colour, radius, font and spacing step comes from the
+ * tokens below, and the user's Appearance settings change them through
+ * attributes on <html> (see src/lib/appearance.ts):
+ *   class="dark"                      colour mode
+ *   data-accent="green|blue|..."      accent preset, or "custom" + inline --brand*
+ *   data-corners="sharp|soft|round"   corner radius scale
+ *   data-density="comfortable|compact" spacing scale
+ *   data-font="standard|legible"      typeface
+ */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-heading: var(--font-heading);
-  --font-brand: var(--font-brand);
+  --font-sans: var(--font-ui);
+  --font-heading: var(--font-ui);
+  --font-brand: var(--font-ui);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -40,6 +55,19 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
+  /* Money direction. Spending reads in ink; red is reserved for overspending and errors. */
+  --color-income: var(--income);
+  --color-income-soft: var(--income-soft);
+  --color-expense: var(--expense);
+  --color-expense-soft: var(--expense-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+
+  /* Surfaces lift off the ground with a soft offset shadow; dark mode swaps it for a hairline. */
+  --shadow-card: var(--card-shadow);
+  --shadow-float: var(--float-shadow);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -50,82 +78,159 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 85);
-  --foreground: oklch(0.18 0.01 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.01 260);
-  --primary: oklch(0.62 0.17 155);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.96 0.005 85);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.96 0.005 85);
-  --muted-foreground: oklch(0.5 0.01 260);
-  --accent: oklch(0.96 0.01 155);
-  --accent-foreground: oklch(0.30 0.08 155);
-  --destructive: oklch(0.60 0.20 25);
-  --border: oklch(0.91 0.005 85);
-  --input: oklch(0.91 0.005 85);
-  --ring: oklch(0.62 0.17 155);
-  --chart-1: oklch(0.62 0.17 155);
-  --chart-2: oklch(0.65 0.15 200);
-  --chart-3: oklch(0.55 0.18 280);
-  --chart-4: oklch(0.70 0.16 55);
-  --chart-5: oklch(0.58 0.20 25);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.98 0.003 85);
-  --sidebar-foreground: oklch(0.18 0.01 260);
-  --sidebar-primary: oklch(0.62 0.17 155);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.96 0.01 155);
-  --sidebar-accent-foreground: oklch(0.30 0.08 155);
-  --sidebar-border: oklch(0.91 0.005 85);
-  --sidebar-ring: oklch(0.62 0.17 155);
+  /* Base palette: cool near-white ground, white surfaces, deep slate ink. */
+  --paper: #f3f5f8;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --ink: #0f172a;
+  --ink-soft: #5b6577;
+  --rule: #e4e8ee;
+  --rule-strong: #d0d7e1;
+
+  /* Accent: green by default; presets and custom colours override. */
+  --brand: #15803d;
+  --brand-contrast: #ffffff;
+  --brand-dark: #4ade80;
+  --brand-dark-contrast: #0b1220;
+
+  --font-ui: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.75rem;
+
+  --card-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -14px rgb(15 23 42 / 0.22);
+  --float-shadow: 0 -1px 0 var(--rule), 0 -12px 32px -20px rgb(15 23 42 / 0.28);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-contrast);
+  --secondary: color-mix(in oklab, var(--ink) 5%, var(--surface));
+  --secondary-foreground: var(--ink);
+  --muted: color-mix(in oklab, var(--ink) 4%, var(--surface));
+  --muted-foreground: var(--ink-soft);
+  --accent: color-mix(in oklab, var(--primary) 9%, var(--surface));
+  --accent-foreground: color-mix(in oklab, var(--primary) 75%, var(--ink));
+  --destructive: #dc2626;
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--primary);
+
+  --income: #147a3a;
+  --income-soft: color-mix(in oklab, var(--income) 10%, var(--surface));
+  --expense: var(--ink);
+  --expense-soft: color-mix(in oklab, var(--ink) 6%, var(--surface));
+  --warning: #a16207;
+  --warning-soft: color-mix(in oklab, #eab308 16%, var(--surface));
+
+  --chart-1: var(--primary);
+  --chart-2: #f59e0b;
+  --chart-3: #0ea5e9;
+  --chart-4: #8b5cf6;
+  --chart-5: #ec4899;
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--rule);
+  --sidebar-ring: var(--primary);
 }
 
+/* Accent presets. Light value / dark-mode value; both pass WCAG AA with their contrast text. */
+:root[data-accent="green"] { --brand: #15803d; --brand-dark: #4ade80; }
+:root[data-accent="blue"] { --brand: #2563eb; --brand-dark: #60a5fa; }
+:root[data-accent="red"] { --brand: #dc2626; --brand-dark: #f87171; }
+:root[data-accent="purple"] { --brand: #7c3aed; --brand-dark: #a78bfa; }
+:root[data-accent="brown"] { --brand: #b45309; --brand-dark: #fbbf24; }
+:root[data-accent="grey"] { --brand: #475569; --brand-dark: #94a3b8; }
+
 .dark {
-  --background: oklch(0.16 0.01 260);
-  --foreground: oklch(0.96 0.003 85);
-  --card: oklch(0.21 0.01 260);
-  --card-foreground: oklch(0.96 0.003 85);
-  --popover: oklch(0.21 0.01 260);
-  --popover-foreground: oklch(0.96 0.003 85);
-  --primary: oklch(0.68 0.17 155);
-  --primary-foreground: oklch(0.16 0.01 260);
-  --secondary: oklch(0.25 0.01 260);
-  --secondary-foreground: oklch(0.96 0.003 85);
-  --muted: oklch(0.25 0.01 260);
-  --muted-foreground: oklch(0.62 0.01 85);
-  --accent: oklch(0.25 0.02 155);
-  --accent-foreground: oklch(0.78 0.12 155);
-  --destructive: oklch(0.68 0.20 25);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --ring: oklch(0.68 0.17 155);
-  --chart-1: oklch(0.68 0.17 155);
-  --chart-2: oklch(0.70 0.15 200);
-  --chart-3: oklch(0.62 0.18 280);
-  --chart-4: oklch(0.75 0.16 55);
-  --chart-5: oklch(0.65 0.20 25);
-  --sidebar: oklch(0.19 0.01 260);
-  --sidebar-foreground: oklch(0.96 0.003 85);
-  --sidebar-primary: oklch(0.68 0.17 155);
-  --sidebar-primary-foreground: oklch(0.16 0.01 260);
-  --sidebar-accent: oklch(0.25 0.02 155);
-  --sidebar-accent-foreground: oklch(0.78 0.12 155);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --sidebar-ring: oklch(0.68 0.17 155);
+  --paper: #0b1220;
+  --surface: #121a2b;
+  --raised: #172137;
+  --ink: #e7ecf3;
+  --ink-soft: #97a3b6;
+  --rule: #222e45;
+  --rule-strong: #2e3c58;
+
+  --card-shadow: 0 0 0 1px var(--rule);
+  --float-shadow: 0 -1px 0 var(--rule);
+
+  --primary: var(--brand-dark);
+  --primary-foreground: var(--brand-dark-contrast);
+  --accent: color-mix(in oklab, var(--primary) 16%, var(--surface));
+  --accent-foreground: color-mix(in oklab, var(--primary) 70%, var(--ink));
+  --destructive: #f87171;
+
+  --income: #4ade80;
+  --income-soft: color-mix(in oklab, var(--income) 14%, var(--surface));
+  --expense-soft: color-mix(in oklab, var(--ink) 8%, var(--surface));
+  --warning: #fbbf24;
+  --warning-soft: color-mix(in oklab, #fbbf24 14%, var(--surface));
+
+  --chart-2: #fbbf24;
+  --chart-3: #38bdf8;
+  --chart-4: #a78bfa;
+  --chart-5: #f472b6;
 }
+
+/* Corner radius scale; components pick a step by hierarchy (card > tile > control > chip). */
+:root[data-corners="sharp"] { --radius: 0.3rem; }
+:root[data-corners="soft"] { --radius: 0.75rem; }
+:root[data-corners="round"] { --radius: 0.95rem; }
+
+/* Density scales every Tailwind spacing step (p-4, gap-3, ...) at once. */
+:root[data-density="compact"] { --spacing: 0.2125rem; }
+
+:root[data-font="legible"] { --font-ui: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif; }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
   }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  input, textarea {
+    caret-color: var(--primary);
+  }
+  /* Money lines up in columns everywhere. */
+  .tabular-nums, [data-money] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The transaction just saved flashes the accent once where it landed in a list. */
+@keyframes fresh-row {
+  0%, 35% { background-color: var(--accent); }
+  100% { background-color: transparent; }
+}
+.animate-fresh-row {
+  animation: fresh-row 2.2s ease-out;
 }

@@ -47,5 +47,6 @@ export const queryKeys = {
   recurring,
   savings,
   dashboard: ['dashboard'] as const,
+  insights: (from: string, to: string, accountId: string) => ['insights', from, to, accountId] as const,
   preferences,
 }

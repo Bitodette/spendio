@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
+import { CategoryGlyph } from '@/components/category-glyph'
 import { useAuth } from '@/lib/auth'
 import {
   createCategory, deleteCategory, listCategories, updateCategory,
   type CategoryInput, type CategoryRow as Category,
 } from '@/lib/api/categories'
+import { cn } from '@/lib/utils'
 import { queryKeys } from '@/lib/query-keys'
 import { invalidateCategoryQueries } from '@/lib/query-invalidation'
 import { Button } from '@/components/ui/button'
@@ -127,7 +129,7 @@ export default function CategoriesPage() {
             <div className="h-4 w-32 animate-pulse rounded bg-muted" />
             <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />
           </div>
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-card">
             {[1, 2, 3, 4].map(item => (
               <div key={item} className="border-b border-border p-4 last:border-b-0">
                 <div className="flex items-center gap-3">
@@ -152,14 +154,14 @@ export default function CategoriesPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-foreground">Categories</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Organize income and expenses into clear groups</p>
+    <div className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+        <div className="contents">
+          <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">Categories</h1>
+          <p className="col-span-2 row-start-2 text-sm text-muted-foreground">Organize income and expenses into clear groups</p>
         </div>
-        <Button onClick={() => openAddDialog()} className="h-10 gap-2">
-          <Plus className="h-4 w-4" /> Add category
+        <Button onClick={() => openAddDialog()} className="col-start-2 row-start-1 shrink-0">
+          <Plus /> Add category
         </Button>
       </div>
 
@@ -177,7 +179,7 @@ export default function CategoriesPage() {
       <section>
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               Your categories
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -188,13 +190,13 @@ export default function CategoriesPage() {
             <TabsList className="w-full sm:w-auto">
               <TabsTrigger value="expense" className="flex-1 gap-1.5 sm:flex-none">
                 Expense
-                <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums text-muted-foreground">
+                <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">
                   {counts.expense}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="income" className="flex-1 gap-1.5 sm:flex-none">
                 Income
-                <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums text-muted-foreground">
+                <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">
                   {counts.income}
                 </span>
               </TabsTrigger>
@@ -202,63 +204,67 @@ export default function CategoriesPage() {
           </Tabs>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl bg-card shadow-card">
           {filteredParents.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
-                <Folder className="h-5 w-5 text-muted-foreground" />
+              <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+                <Folder className="size-5" />
               </div>
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-[0.9375rem] font-bold text-foreground">
                 No {activeTab} categories yet
               </p>
               <p className="mt-1 max-w-xs text-xs text-muted-foreground">
                 Create your first {activeTab} category to start grouping transactions.
               </p>
-              <Button onClick={() => openAddDialog()} variant="outline" size="sm" className="mt-4 gap-1.5">
-                <Plus className="h-3.5 w-3.5" /> Add category
+              <Button onClick={() => openAddDialog()} className="mt-5">
+                <Plus /> Add category
               </Button>
             </div>
           ) : (
-            <div>
+            // Wide screens: two columns, so a row's actions stay near its name.
+            <div className="2xl:grid 2xl:grid-cols-2 2xl:items-start">
               {filteredParents.map(parent => {
                 const children = childrenMap[parent.id] || []
                 const isExpanded = expandedParents.has(parent.id)
                 const color = parent.color || '#3B82F6'
 
                 return (
-                  <div key={parent.id} className="border-b border-border last:border-b-0">
-                    <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/30 sm:gap-3">
-                      {children.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleExpand(parent.id)}
-                          aria-expanded={isExpanded}
-                          aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${parent.name}`}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        >
-                          {isExpanded
-                            ? <ChevronDown className="h-4 w-4" />
-                            : <ChevronRight className="h-4 w-4" />}
-                        </button>
-                      ) : (
-                        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
-                      )}
-
-                      <div
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                        style={{ backgroundColor: `${color}15`, color }}
-                      >
-                        <Folder className="h-4 w-4" aria-hidden="true" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground">{parent.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {children.length > 0
-                            ? `${children.length} ${children.length === 1 ? 'subcategory' : 'subcategories'}`
-                            : 'Top-level category'}
-                        </p>
-                      </div>
+                  <div key={parent.id} className="border-b border-border last:border-b-0 2xl:odd:border-r 2xl:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
+                    <div className="flex min-h-16 items-center gap-1 py-2 pr-2 pl-4 sm:gap-2">
+                      {/* With subcategories, the name itself expands the group: a big target, no extra column. */}
+                      {(() => {
+                        const label = (
+                          <>
+                            <CategoryGlyph name={parent.name} type={parent.type} color={color} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{parent.name}</span>
+                              <span className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
+                                {children.length > 0
+                                  ? `${children.length} ${children.length === 1 ? 'subcategory' : 'subcategories'}`
+                                  : 'Top-level category'}
+                                {children.length > 0 && (
+                                  <ChevronDown
+                                    className={cn('size-4 transition-transform', !isExpanded && '-rotate-90')}
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </span>
+                            </span>
+                          </>
+                        )
+                        return children.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(parent.id)}
+                            aria-expanded={isExpanded}
+                            className="-my-2 -ml-2 flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-xl py-2 pl-2 text-left transition-colors hover:bg-muted"
+                          >
+                            {label}
+                          </button>
+                        ) : (
+                          <div className="flex min-w-0 flex-1 items-center gap-3">{label}</div>
+                        )
+                      })()}
 
                       <div className="flex shrink-0 items-center gap-0.5">
                         <button
@@ -266,18 +272,18 @@ export default function CategoriesPage() {
                           aria-label={`Add subcategory to ${parent.name}`}
                           title="Add subcategory"
                           onClick={() => openAddDialog(parent.id)}
-                          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+                          className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
                         >
-                          <Plus className="h-4 w-4" />
+                          <Plus className="size-5" />
                         </button>
                         <button
                           type="button"
                           aria-label={`Edit ${parent.name}`}
                           title="Edit"
                           onClick={() => openEditDialog(parent)}
-                          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+                          className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil className="size-[1.125rem]" />
                         </button>
                         <button
                           type="button"
@@ -287,9 +293,9 @@ export default function CategoriesPage() {
                             deleteMutation.reset()
                             setConfirmingId(parent.id)
                           }}
-                          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 sm:h-8 sm:w-8"
+                          className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-destructive/10 hover:text-destructive"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="size-[1.125rem]" />
                         </button>
                       </div>
                     </div>
@@ -316,13 +322,13 @@ export default function CategoriesPage() {
                           const childColor = child.color || color
                           return (
                             <div key={child.id}>
-                              <div className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/30">
+                              <div className="flex min-h-13 items-center gap-3 py-1 pr-2 pl-3">
                                 <span
                                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                                   style={{ backgroundColor: childColor }}
                                   aria-hidden="true"
                                 />
-                                <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+                                <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-foreground">
                                   {child.name}
                                 </span>
                                 <div className="flex shrink-0 items-center gap-0.5">
@@ -331,9 +337,9 @@ export default function CategoriesPage() {
                                     aria-label={`Edit ${child.name}`}
                                     title="Edit"
                                     onClick={() => openEditDialog(child)}
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+                                    className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-muted hover:text-foreground"
                                   >
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Pencil className="size-[1.125rem]" />
                                   </button>
                                   <button
                                     type="button"
@@ -343,9 +349,9 @@ export default function CategoriesPage() {
                                       deleteMutation.reset()
                                       setConfirmingId(child.id)
                                     }}
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 sm:h-8 sm:w-8"
+                                    className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-colors sm:size-10 hover:bg-destructive/10 hover:text-destructive"
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <Trash2 className="size-[1.125rem]" />
                                   </button>
                                 </div>
                               </div>

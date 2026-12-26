@@ -6,7 +6,7 @@ import { Folder } from 'lucide-react'
 import { createCategorySchema, type CreateCategoryInput } from '@spendio/shared'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogForm, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { FieldError } from '@/components/ui/field-error'
@@ -70,9 +70,9 @@ export function CategoryFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 p-0 sm:max-w-lg">
-        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left sm:px-6">
-          <DialogTitle className="text-lg font-semibold">
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
             {category ? 'Edit category' : 'Add category'}
           </DialogTitle>
           <DialogDescription>
@@ -84,100 +84,102 @@ export function CategoryFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(values => onSubmit({ ...values, type }))} className="space-y-5 px-5 py-5 sm:px-6">
-          <div
-            aria-hidden="true"
-            className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-3"
-          >
+        <DialogForm onSubmit={handleSubmit(values => onSubmit({ ...values, type }))}>
+          <DialogBody className="space-y-5">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: `${color}15`, color }}
+              aria-hidden="true"
+              className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-3"
             >
-              <Folder className="h-5 w-5" />
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{ backgroundColor: `${color}15`, color }}
+              >
+                <Folder className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {name.trim() || 'Category name'}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {parentName
+                    ? `Subcategory of ${parentName}`
+                    : `Top-level ${type === 'expense' ? 'expense' : 'income'} category`}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                {name.trim() || 'Category name'}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {parentName
-                  ? `Subcategory of ${parentName}`
-                  : `${type === 'expense' ? 'Expense' : 'Income'} · Top-level category`}
-              </p>
+
+            <div className="space-y-2">
+              <Label htmlFor="category-name" className="text-sm font-medium">Category name</Label>
+              <Input
+                id="category-name"
+               
+                placeholder="e.g. Food, Transport, Salary"
+                aria-invalid={Boolean(errors.name)}
+                {...register('name')}
+              />
+              <FieldError error={errors.name} />
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="category-name" className="text-sm font-medium">Category name</Label>
-            <Input
-              id="category-name"
-              className="h-9"
-              placeholder="e.g. Food, Transport, Salary"
-              aria-invalid={Boolean(errors.name)}
-              {...register('name')}
-            />
-            <FieldError error={errors.name} />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="category-parent" className="text-sm font-medium">
-              Parent category <span className="font-normal text-muted-foreground">(optional)</span>
-            </Label>
-            <Controller
-              control={control}
-              name="parentId"
-              render={({ field }) => (
-                <Select
-                  value={field.value ?? 'none'}
-                  onValueChange={value => field.onChange(value === 'none' ? null : value)}
-                >
-                  <SelectTrigger id="category-parent" className="h-9 w-full">
-                    <SelectValue placeholder="No parent" />
-                  </SelectTrigger>
-                  <SelectContent position="popper" sideOffset={4}>
-                    <SelectItem value="none">No parent</SelectItem>
-                    {parents
-                      .filter(p => p.type === type && p.id !== category?.id)
-                      .map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Color</Label>
-            <div className="flex flex-wrap gap-2">
-              {colors.map(c => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Use color ${c}`}
-                  aria-pressed={color === c}
-                  onClick={() => setValue('color', c, { shouldValidate: true })}
-                  className={cn(
-                    'h-8 w-8 rounded-lg transition-all',
-                    color === c
-                      ? 'scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background'
-                      : 'hover:scale-105',
-                  )}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
+            <div className="space-y-2">
+              <Label htmlFor="category-parent" className="text-sm font-medium">
+                Parent category <span className="font-normal text-muted-foreground">(optional)</span>
+              </Label>
+              <Controller
+                control={control}
+                name="parentId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? 'none'}
+                    onValueChange={value => field.onChange(value === 'none' ? null : value)}
+                  >
+                    <SelectTrigger id="category-parent" className="w-full">
+                      <SelectValue placeholder="No parent" />
+                    </SelectTrigger>
+                    <SelectContent position="popper" sideOffset={4}>
+                      <SelectItem value="none">No parent</SelectItem>
+                      {parents
+                        .filter(p => p.type === type && p.id !== category?.id)
+                        .map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
-          </div>
 
-          <ErrorNotice error={error} className="text-xs" />
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Color</Label>
+              <div className="flex flex-wrap gap-2">
+                {colors.map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Use color ${c}`}
+                    aria-pressed={color === c}
+                    onClick={() => setValue('color', c, { shouldValidate: true })}
+                    className={cn(
+                      'size-11 touch-manipulation rounded-full transition-shadow sm:size-9',
+                      color === c
+                        ? 'ring-2 ring-foreground ring-offset-2 ring-offset-popover'
+                        : 'hover:ring-2 hover:ring-foreground/20 hover:ring-offset-2 hover:ring-offset-popover',
+                    )}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
 
-          <DialogFooter className="-mx-5 -mb-5 mt-1 flex-row justify-end gap-2 rounded-b-2xl border-t bg-muted/30 px-5 py-4 sm:-mx-6 sm:px-6">
-            <Button type="button" variant="outline" className="h-9" onClick={() => onOpenChange(false)}>
+            <ErrorNotice error={error} className="text-xs" />
+
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="h-9" disabled={isPending}>
+            <Button type="submit" disabled={isPending}>
               {isPending ? 'Saving...' : category ? 'Save changes' : 'Add category'}
             </Button>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   )

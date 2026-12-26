@@ -1,6 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 
+// Every Insights period and filter is derived from transactions and balances.
+const INSIGHTS = ['insights'] as const
+
 async function invalidate(
   queryClient: QueryClient,
   keys: ReadonlyArray<readonly unknown[]>,
@@ -18,6 +21,7 @@ export function invalidateAccountQueries(queryClient: QueryClient) {
     queryKeys.recurring.all,
     queryKeys.budgets.all,
     queryKeys.dashboard,
+    INSIGHTS,
   ])
 }
 
@@ -29,6 +33,7 @@ export function invalidateCategoryQueries(queryClient: QueryClient) {
     queryKeys.budgets.all,
     queryKeys.recurring.all,
     queryKeys.dashboard,
+    INSIGHTS,
   ])
 }
 
@@ -39,6 +44,7 @@ export function invalidateTransactionQueries(queryClient: QueryClient) {
     queryKeys.accounts.all,
     queryKeys.budgets.all,
     queryKeys.dashboard,
+    INSIGHTS,
   ])
 }
 
@@ -50,5 +56,6 @@ export function invalidateRecurringQueries(queryClient: QueryClient) {
     queryKeys.accounts.all,
     queryKeys.budgets.all,
     queryKeys.dashboard,
+    INSIGHTS,
   ])
 }

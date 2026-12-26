@@ -6,7 +6,7 @@ import { PiggyBank } from 'lucide-react'
 import { contributeSavingsGoalSchema, type ContributeSavingsGoalInput } from '@spendio/shared'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogForm, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { FieldError } from '@/components/ui/field-error'
@@ -50,88 +50,90 @@ export function SavingsContributeDialog({ open, onOpenChange, goal, onSubmit, is
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 p-0 sm:max-w-md">
-        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left sm:px-6">
-          <DialogTitle className="text-lg font-semibold">Add money</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add money</DialogTitle>
           <DialogDescription>
             {goal ? `Put money aside for ${goal.name}.` : 'Put money aside for this goal.'}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(values => onSubmit(values))} className="space-y-5 px-5 py-5 sm:px-6">
-          {goal && (
-            <div className="rounded-xl border border-border bg-muted/20 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: `${color}15`, color }}
-                    aria-hidden="true"
-                  >
-                    <PiggyBank className="h-4 w-4" />
+        <DialogForm onSubmit={handleSubmit(values => onSubmit(values))}>
+          <DialogBody className="space-y-5">
+            {goal && (
+              <div className="rounded-xl border border-border bg-muted/20 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: `${color}15`, color }}
+                      aria-hidden="true"
+                    >
+                      <PiggyBank className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">{goal.name}</p>
+                      <p className="text-xs tabular-nums text-muted-foreground">
+                        {formatCurrency(current)} saved
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{goal.name}</p>
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                      {formatCurrency(current)} saved
-                    </p>
-                  </div>
+                  <p className="shrink-0 font-heading text-sm font-bold tabular-nums text-foreground">
+                    {formatCurrency(target)}
+                  </p>
                 </div>
-                <p className="shrink-0 font-heading text-sm font-bold tabular-nums text-foreground">
-                  {formatCurrency(target)}
-                </p>
+                <Progress
+                  value={newTotal}
+                  max={target}
+                  className="mt-3 h-1.5"
+                  indicatorClassName={cn(newPct >= 100 ? 'bg-income' : 'bg-primary')}
+                />
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] tabular-nums text-muted-foreground">
+                  <span>{newPct}% after this</span>
+                  <span>{remaining > 0 ? `${formatCurrency(remaining)} to go` : 'Goal reached'}</span>
+                </div>
               </div>
-              <Progress
-                value={newTotal}
-                max={target}
-                className="mt-3 h-1.5"
-                indicatorClassName={cn(newPct >= 100 ? 'bg-emerald-500' : 'bg-primary')}
-              />
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] tabular-nums text-muted-foreground">
-                <span>{newPct}% after this</span>
-                <span>{remaining > 0 ? `${formatCurrency(remaining)} to go` : 'Goal reached'}</span>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="contribute-amount" className="text-sm font-medium">Amount</Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                  Rp
+                </span>
+                <Controller
+                  control={control}
+                  name="amount"
+                  render={({ field }) => (
+                    <MoneyInput
+                      id="contribute-amount"
+                      className="h-11 pl-9 text-lg font-semibold tabular-nums"
+                      placeholder="0"
+                      autoFocus
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      aria-invalid={Boolean(errors.amount)}
+                    />
+                  )}
+                />
               </div>
+              <FieldError error={errors.amount} />
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="contribute-amount" className="text-sm font-medium">Amount</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-                Rp
-              </span>
-              <Controller
-                control={control}
-                name="amount"
-                render={({ field }) => (
-                  <MoneyInput
-                    id="contribute-amount"
-                    className="h-11 pl-9 text-lg font-semibold tabular-nums"
-                    placeholder="0"
-                    autoFocus
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    onBlur={field.onBlur}
-                    name={field.name}
-                    aria-invalid={Boolean(errors.amount)}
-                  />
-                )}
-              />
-            </div>
-            <FieldError error={errors.amount} />
-          </div>
+            <ErrorNotice error={error} className="text-xs" />
 
-          <ErrorNotice error={error} className="text-xs" />
-
-          <DialogFooter className="-mx-5 -mb-5 mt-1 flex-row justify-end gap-2 rounded-b-2xl border-t bg-muted/30 px-5 py-4 sm:-mx-6 sm:px-6">
-            <Button type="button" variant="outline" className="h-9" onClick={() => onOpenChange(false)}>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="h-9" disabled={isPending}>
+            <Button type="submit" disabled={isPending}>
               {isPending ? 'Adding...' : 'Add money'}
             </Button>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   )

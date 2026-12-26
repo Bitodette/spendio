@@ -1,11 +1,12 @@
 'use client'
 
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { CalendarRange, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import type { AccountOption, TransactionFilters } from '@/lib/api/transactions'
+import { EMPTY_FILTERS, hasCustomWindow, type AccountOption, type TransactionFilters } from '@/lib/api/transactions'
+import { RANGE_LABELS, orderCategories, windowLabel } from '@/components/transactions/filter-labels'
 import type { CategoryRef } from '@/types/database'
 
 interface Props {
@@ -19,11 +20,38 @@ interface Props {
   categories: CategoryRef[]
 }
 
-const RANGE_LABELS: Record<TransactionFilters['range'], string> = {
-  today: 'Today',
-  week: 'Last 7 days',
-  month: 'This month',
-  all: 'All time',
+/**
+ * A custom date window (usually from an Insights link) stands in for the range picker.
+ * Clearing it returns to the default preset.
+ */
+export function CustomWindowChip({
+  from, to, onClear, className,
+}: {
+  from: string
+  to: string
+  onClear: () => void
+  className?: string
+}) {
+  const label = windowLabel(from, to)
+  return (
+    <span
+      className={cn(
+        'inline-flex h-12 min-w-0 items-center gap-2 rounded-xl bg-accent pr-1.5 pl-3.5 text-base font-semibold text-accent-foreground sm:h-11 sm:text-sm',
+        className,
+      )}
+    >
+      <CalendarRange className="size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate tabular-nums" title={label}>{label}</span>
+      <button
+        type="button"
+        aria-label={`Clear date range ${label}`}
+        onClick={onClear}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_14%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X className="size-4" />
+      </button>
+    </span>
+  )
 }
 
 export function TransactionFiltersBar({
@@ -35,28 +63,26 @@ export function TransactionFiltersBar({
   const activeFilters = [
     searchValue ? { key: 'search', label: `"${searchValue}"` } : null,
     filters.accountId ? { key: 'accountId', label: accountName ?? 'Account' } : null,
-    filters.categoryId ? { key: 'categoryId', label: categoryName ?? 'Category' } : null,
+    filters.categoryId
+      ? {
+          key: 'categoryId',
+          label: `${categoryName ?? 'Category'}${filters.withSubcategories ? ' + subcategories' : ''}`,
+        }
+      : null,
   ].filter((filter): filter is { key: string; label: string } => filter !== null)
 
   const activeCount = activeFilters.length
-  const roots = categories.filter(category => category.parent_id === null)
-  const children = categories.filter(category => category.parent_id !== null)
-  const orderedCategories = [
-    ...roots.flatMap(root => [
-      root,
-      ...children.filter(child => child.parent_id === root.id),
-    ]),
-    ...children.filter(child => !roots.some(root => root.id === child.parent_id)),
-  ]
+  const orderedCategories = orderCategories(categories)
+  const customWindow = hasCustomWindow(filters)
 
   const clearAll = () => {
     onSearchChange('')
-    onChange({ accountId: '', categoryId: '', range: 'month' })
+    onChange({ accountId: '', categoryId: '', range: EMPTY_FILTERS.range, from: '', to: '', withSubcategories: false })
   }
   const removeFilter = (key: string) => {
     if (key === 'search') onSearchChange('')
     if (key === 'accountId') onChange({ accountId: '' })
-    if (key === 'categoryId') onChange({ categoryId: '' })
+    if (key === 'categoryId') onChange({ categoryId: '', withSubcategories: false })
   }
 
   return (
@@ -72,7 +98,7 @@ export function TransactionFiltersBar({
             onKeyDown={event => {
               if (event.key === 'Enter') onSearchChange(searchValue, true)
             }}
-            className="h-10 pl-9 pr-9"
+            className="pl-9 pr-9"
           />
           {searchValue && (
             <button
@@ -87,19 +113,28 @@ export function TransactionFiltersBar({
         </div>
 
         <div className="flex items-center gap-2">
-          <Select
-            value={filters.range}
-            onValueChange={range => onChange({ range: range as TransactionFilters['range'] })}
-          >
-            <SelectTrigger className="h-10 flex-1 sm:w-[150px] sm:flex-none" aria-label="Date range">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(RANGE_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>{label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {customWindow ? (
+            <CustomWindowChip
+              from={filters.from}
+              to={filters.to}
+              onClear={() => onChange({ from: '', to: '', range: EMPTY_FILTERS.range })}
+              className="flex-1 sm:flex-none"
+            />
+          ) : (
+            <Select
+              value={filters.range}
+              onValueChange={range => onChange({ range: range as TransactionFilters['range'], from: '', to: '' })}
+            >
+              <SelectTrigger className="flex-1 sm:w-[150px] sm:flex-none" aria-label="Date range">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(RANGE_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
           <Button
             variant="outline"
@@ -130,7 +165,7 @@ export function TransactionFiltersBar({
               value={filters.accountId || 'all'}
               onValueChange={value => onChange({ accountId: value === 'all' ? '' : value })}
             >
-              <SelectTrigger className="h-10 w-full">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All accounts" />
               </SelectTrigger>
               <SelectContent>
@@ -146,9 +181,9 @@ export function TransactionFiltersBar({
             <p className="text-xs font-medium text-muted-foreground">Category</p>
             <Select
               value={filters.categoryId || 'all'}
-              onValueChange={value => onChange({ categoryId: value === 'all' ? '' : value })}
+              onValueChange={value => onChange({ categoryId: value === 'all' ? '' : value, withSubcategories: false })}
             >
-              <SelectTrigger className="h-10 w-full">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All categories" />
               </SelectTrigger>
               <SelectContent>
@@ -189,7 +224,7 @@ export function TransactionFiltersBar({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-xs text-muted-foreground"
+            className="px-2 text-xs text-muted-foreground"
             onClick={clearAll}
           >
             Clear all

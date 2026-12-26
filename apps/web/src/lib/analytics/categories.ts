@@ -57,7 +57,11 @@ export function buildExpenseChart(
 
     let builder = builders.get(parentName)
     if (!builder) {
-      builder = { name: parentName, value: 0, color: FALLBACK_COLOR, children: [], byChildId: new Map() }
+      // The group wears its own (top-level) category's colour, as in Insights;
+      // a parent without one falls back to its biggest child's below.
+      const own = t.category_id ? byId.get(t.category_id) : undefined
+      const parent = own ? byId.get(own.parent_id || own.id) : undefined
+      builder = { name: parentName, value: 0, color: parent?.color || '', children: [], byChildId: new Map() }
       builders.set(parentName, builder)
     }
     builder.value += amount
@@ -78,7 +82,7 @@ export function buildExpenseChart(
       return {
         name: builder.name,
         value: builder.value,
-        color: children[0]?.color ?? FALLBACK_COLOR,
+        color: builder.color || children[0]?.color || FALLBACK_COLOR,
         children,
       }
     })

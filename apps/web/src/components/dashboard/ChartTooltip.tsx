@@ -15,7 +15,7 @@ export function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) return null
   const heading = payload[0]?.payload?.label ?? label
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 shadow-lg">
+    <div className="rounded-xl bg-card shadow-card px-3 py-2 shadow-lg">
       {heading !== undefined && (
         <p className="text-xs font-medium text-muted-foreground mb-1">{heading}</p>
       )}

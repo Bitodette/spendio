@@ -5,7 +5,9 @@ import { Controller } from 'react-hook-form'
 import { Banknote, CreditCard, Landmark, Wallet } from 'lucide-react'
 import { createAccountSchema, type CreateAccountInput } from '@spendio/shared'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogForm, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
@@ -91,9 +93,9 @@ export function AccountFormDialog({ open, onOpenChange, account, onSubmit, isPen
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 p-0 sm:max-w-xl">
-        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left sm:px-6">
-          <DialogTitle className="text-lg font-semibold">
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>
             {account ? 'Edit account' : 'Add account'}
           </DialogTitle>
           <DialogDescription>
@@ -103,145 +105,147 @@ export function AccountFormDialog({ open, onOpenChange, account, onSubmit, isPen
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(values => onSubmit(values))} className="space-y-5 px-5 py-5 sm:px-6">
-          <div
-            aria-hidden="true"
-            className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-3"
-          >
+        <DialogForm onSubmit={handleSubmit(values => onSubmit(values))}>
+          <DialogBody className="space-y-5">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: `${color}15`, color }}
+              aria-hidden="true"
+              className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-3"
             >
-              <PreviewIcon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                {name.trim() || 'Account name'}
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{ backgroundColor: `${color}15`, color }}
+              >
+                <PreviewIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {name.trim() || 'Account name'}
+                </p>
+                <p className="text-xs text-muted-foreground">{previewType}</p>
+              </div>
+              <p className={cn(
+                'shrink-0 font-heading text-sm font-bold tabular-nums sm:text-base',
+                previewBalance < 0 ? 'text-destructive' : 'text-foreground',
+              )}>
+                {formatCurrency(previewBalance)}
               </p>
-              <p className="text-xs text-muted-foreground">{previewType}</p>
             </div>
-            <p className={cn(
-              'shrink-0 font-heading text-sm font-bold tabular-nums sm:text-base',
-              previewBalance < 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground',
-            )}>
-              {formatCurrency(previewBalance)}
-            </p>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="account-name" className="text-sm font-medium">Account name</Label>
-            <Input
-              id="account-name"
-              className="h-9"
-              placeholder="e.g. BCA, GoPay, Cash"
-              aria-invalid={Boolean(errors.name)}
-              {...register('name')}
-            />
-            <FieldError error={errors.name} />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="account-type" className="text-sm font-medium">Type</Label>
-              <Controller
-                control={control}
-                name="type"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="account-type" className="h-9 w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent position="popper" sideOffset={4}>
-                      {accountTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
+              <Label htmlFor="account-name" className="text-sm font-medium">Account name</Label>
+              <Input
+                id="account-name"
+               
+                placeholder="e.g. BCA, GoPay, Cash"
+                aria-invalid={Boolean(errors.name)}
+                {...register('name')}
               />
+              <FieldError error={errors.name} />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="account-balance" className="text-sm font-medium">Balance</Label>
-              <div className="relative">
-                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-                  Rp
-                </span>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="account-type" className="text-sm font-medium">Type</Label>
                 <Controller
                   control={control}
-                  name="balance"
+                  name="type"
                   render={({ field }) => (
-                    <MoneyInput
-                      id="account-balance"
-                      className="h-9 pl-9 tabular-nums"
-                      placeholder="0"
-                      value={field.value}
-                      onValueChange={value => field.onChange(value || '0')}
-                      onBlur={field.onBlur}
-                      name={field.name}
-                      aria-invalid={Boolean(errors.balance)}
-                    />
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="account-type" className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        {accountTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   )}
                 />
               </div>
-              <FieldError error={errors.balance} />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Icon</Label>
-              <div className="flex gap-2">
-                {accountIcons.map(i => {
-                  const Icon = i.icon
-                  return (
-                    <button
-                      key={i.value}
-                      type="button"
-                      aria-label={i.label}
-                      aria-pressed={icon === i.value}
-                      onClick={() => setValue('icon', i.value, { shouldValidate: true })}
-                      className={cn(
-                        'flex h-11 w-11 items-center justify-center rounded-lg border transition-all sm:h-9 sm:w-9',
-                        icon === i.value
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border text-muted-foreground hover:border-primary/30'
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Color</Label>
-              <div className="flex flex-wrap gap-2">
-                {defaultColors.map(c => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={`Use color ${c}`}
-                    aria-pressed={color === c}
-                    onClick={() => setValue('color', c, { shouldValidate: true })}
-                    className={cn(
-                      'h-9 w-9 rounded-lg transition-all sm:h-9 sm:w-9',
-                      color === c ? 'scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background' : 'hover:scale-105'
+              <div className="space-y-2">
+                <Label htmlFor="account-balance" className="text-sm font-medium">Balance</Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                    Rp
+                  </span>
+                  <Controller
+                    control={control}
+                    name="balance"
+                    render={({ field }) => (
+                      <MoneyInput
+                        id="account-balance"
+                        className="pl-9 tabular-nums"
+                        placeholder="0"
+                        value={field.value}
+                        onValueChange={value => field.onChange(value || '0')}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        aria-invalid={Boolean(errors.balance)}
+                      />
                     )}
-                    style={{ backgroundColor: c }}
                   />
-                ))}
+                </div>
+                <FieldError error={errors.balance} />
               </div>
             </div>
-          </div>
 
-          <ErrorNotice error={error} className="text-xs" />
+            <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Icon</Label>
+                <div className="flex gap-2">
+                  {accountIcons.map(i => {
+                    const Icon = i.icon
+                    return (
+                      <button
+                        key={i.value}
+                        type="button"
+                        aria-label={i.label}
+                        aria-pressed={icon === i.value}
+                        onClick={() => setValue('icon', i.value, { shouldValidate: true })}
+                        className={cn(
+                          'flex size-12 touch-manipulation items-center justify-center rounded-xl border transition-colors sm:size-11',
+                          icon === i.value
+                            ? 'border-primary bg-accent text-accent-foreground'
+                            : 'border-border text-muted-foreground hover:bg-muted'
+                        )}
+                      >
+                        <Icon className="size-5" />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
 
-          <DialogFooter className="-mx-5 -mb-5 mt-1 flex-row justify-end gap-2 rounded-b-2xl border-t bg-muted/30 px-5 py-4 sm:-mx-6 sm:px-6">
-            <Button type="button" variant="outline" className="h-9" onClick={() => onOpenChange(false)}>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Color</Label>
+                <div className="flex flex-wrap gap-2">
+                  {defaultColors.map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={`Use color ${c}`}
+                      aria-pressed={color === c}
+                      onClick={() => setValue('color', c, { shouldValidate: true })}
+                      className={cn(
+                        'size-11 touch-manipulation rounded-full transition-shadow sm:size-9',
+                        color === c ? 'ring-2 ring-foreground ring-offset-2 ring-offset-popover' : 'hover:ring-2 hover:ring-foreground/20 hover:ring-offset-2 hover:ring-offset-popover'
+                      )}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <ErrorNotice error={error} className="text-xs" />
+
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="h-9" disabled={isPending}>
+            <Button type="submit" disabled={isPending}>
               {isPending ? 'Saving...' : account ? 'Save changes' : 'Add account'}
             </Button>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   )
